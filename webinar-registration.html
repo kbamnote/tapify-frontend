@@ -248,7 +248,7 @@ h3{font-size:1.05rem;margin:0 0 6px}
 .banner-video-container{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35);background:#000;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .banner-video{width:100%;height:100%;display:block;object-fit:cover;border-radius:16px;pointer-events:none;user-select:none;-webkit-user-select:none}
 
-/* Enable Sound Floating Button */
+/* Mute / Unmute Floating Button */
 .banner-sound-btn {
   position: absolute;
   bottom: 18px;
@@ -260,7 +260,7 @@ h3{font-size:1.05rem;margin:0 0 6px}
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  background: rgba(13, 40, 41, 0.88);
+  background: rgba(13, 40, 41, 0.90);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #fff;
@@ -274,12 +274,6 @@ h3{font-size:1.05rem;margin:0 0 6px}
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
   -webkit-user-select: none;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(6px);
-}
-
-.banner-sound-btn.is-visible {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
@@ -288,7 +282,7 @@ h3{font-size:1.05rem;margin:0 0 6px}
 .banner-sound-btn:hover {
   background: rgba(21, 62, 63, 0.96);
   border-color: #ffd79a;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 215, 154, 0.3);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 215, 154, 0.35);
   transform: translateY(-2px);
 }
 
@@ -304,6 +298,12 @@ h3{font-size:1.05rem;margin:0 0 6px}
   height: 20px;
   color: #ffd79a;
   font-size: 0.95rem;
+  transition: color 0.2s ease;
+}
+
+.banner-sound-btn.is-muted {
+  border-color: rgba(255, 215, 154, 0.8);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 14px rgba(209, 154, 102, 0.35);
 }
 
 .banner-sound-btn.is-muted .banner-sound-icon {
@@ -318,18 +318,22 @@ h3{font-size:1.05rem;margin:0 0 6px}
 .banner-sound-text {
   color: #fff;
   white-space: nowrap;
+  font-weight: 700;
 }
 
 .banner-sound-btn.is-unmuted {
-  padding: 8px 14px;
-  background: rgba(13, 40, 41, 0.65);
-  border-color: rgba(255, 255, 255, 0.25);
-  opacity: 0.85;
+  padding: 9px 16px;
+  background: rgba(13, 40, 41, 0.80);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.banner-sound-btn.is-unmuted .banner-sound-icon {
+  color: #ffd79a;
 }
 
 .banner-sound-btn.is-unmuted:hover {
-  opacity: 1;
-  background: rgba(13, 40, 41, 0.9);
+  background: rgba(13, 40, 41, 0.95);
   border-color: #ffd79a;
 }
 
@@ -345,8 +349,8 @@ h3{font-size:1.05rem;margin:0 0 6px}
   .banner-video-wrap{margin-bottom:18px;padding:0 12px}
   .banner-video-container{border-radius:10px}
   .banner-video{border-radius:10px}
-  .banner-sound-btn{bottom:10px;right:10px;padding:7px 12px;font-size:0.78rem;gap:5px}
-  .banner-sound-icon{font-size:0.85rem;width:16px;height:16px}
+  .banner-sound-btn{bottom:10px;right:10px;padding:8px 14px;font-size:0.80rem;gap:6px;min-height:38px}
+  .banner-sound-icon{font-size:0.88rem;width:18px;height:18px}
 }
 
 /* hero */
@@ -729,7 +733,17 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;border
 .cta2 p{color:#cfe0e0;max-width:620px;margin:0 auto 22px}
 footer{background:#0f2f30;color:#9fb9b9;text-align:center;padding:26px 20px;font-size:.85rem}
 footer a{color:#ffd79a;text-decoration:none}
-@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero h1{font-size:1.9rem}h2{font-size:1.5rem}}
+@media(max-width:860px){
+  .hero .wrap{display:flex;flex-direction:column;gap:0}
+  .hero .wrap > div:first-child{display:contents}
+  .hero .pill{order:1;align-self:flex-start}
+  .hero #formCard{order:2;width:100%;margin-bottom:28px}
+  .hero h1{order:3;font-size:1.9rem}
+  .hero p.sub{order:4}
+  .hero .meta{order:5}
+  .hero .hero-speaker-wrap{order:6}
+  h2{font-size:1.5rem}
+}
 
 /* Full-screen width sticky bottom pop-up bar for "Reserve my seat" */
 .scroll-reserve-popup{
@@ -1008,10 +1022,10 @@ footer a{color:#ffd79a;text-decoration:none}
         <source src="images/WhatsApp%20Video%202026-11-26%20at%2012.29.52%20PM.mp4" type="video/mp4">
       </video>
 
-      <!-- Clear, attractive Enable Sound button (Industry-standard graceful autoplay fallback) -->
-      <button type="button" class="banner-sound-btn" id="bannerSoundBtn" aria-label="Enable sound">
+      <!-- Mute / Unmute Floating Button -->
+      <button type="button" class="banner-sound-btn is-muted" id="bannerSoundBtn" aria-label="Unmute video" title="Click to unmute">
         <span class="banner-sound-icon"><i class="fas fa-volume-xmark" id="soundIcon"></i></span>
-        <span class="banner-sound-text" id="soundText">Enable Sound</span>
+        <span class="banner-sound-text" id="soundText">Unmute</span>
       </button>
 
       <script>
@@ -1038,14 +1052,16 @@ footer a{color:#ffd79a;text-decoration:none}
             soundBtn.classList.add('is-muted');
             soundBtn.classList.remove('is-unmuted');
             if (soundIcon) soundIcon.className = 'fas fa-volume-xmark';
-            if (soundText) soundText.textContent = 'Enable Sound';
-            soundBtn.setAttribute('aria-label', 'Sound is muted. Click to enable sound.');
+            if (soundText) soundText.textContent = 'Unmute';
+            soundBtn.setAttribute('aria-label', 'Unmute video');
+            soundBtn.setAttribute('title', 'Click to unmute');
           } else {
             soundBtn.classList.remove('is-muted');
             soundBtn.classList.add('is-unmuted');
             if (soundIcon) soundIcon.className = 'fas fa-volume-high';
-            if (soundText) soundText.textContent = 'Sound On';
-            soundBtn.setAttribute('aria-label', 'Sound is on. Click to mute.');
+            if (soundText) soundText.textContent = 'Mute';
+            soundBtn.setAttribute('aria-label', 'Mute video');
+            soundBtn.setAttribute('title', 'Click to mute');
           }
         }
 
