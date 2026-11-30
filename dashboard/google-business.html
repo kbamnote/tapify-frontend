@@ -191,6 +191,7 @@
 
     const TABS = [
         ['score',      'Score'],
+        ['suggestions','AI suggestions'],
         ['info',       'Business info'],
         ['reviews',    'Reviews'],
         ['posts',      'Posts'],
@@ -334,7 +335,8 @@
         p.innerHTML = '<div class="card"><p class="muted">Loading…</p></div>';
         ({ score: tabScore, info: tabInfo, reviews: tabReviews, posts: tabPosts,
            photos: tabPhotos, insights: tabInsights, services: tabServices,
-           attributes: tabAttrs, ask: tabAsk, funnel: tabFunnel }[k])(p);
+           attributes: tabAttrs, ask: tabAsk, funnel: tabFunnel,
+           suggestions: tabSuggestions }[k])(p);
     }
 
     const fail = (p) => (e) => { p.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; };
@@ -659,6 +661,59 @@
             }) });
             openTab('reviews');
         } catch (e) { alert(e.message); }
+    }
+
+    /* ── AI suggestions queue ─────────────────────────────────────────── */
+    async function tabSuggestions(p) {
+        try {
+            const d = await api('agent-actions.php');
+            const rows = d.actions || [];
+            const label = { description: 'Business description', services: 'Services list' };
+            const badge = {
+                proposed: ['Waiting for you', '#b45309'], applied: ['Applied', '#15803d'],
+                rejected: ['Dismissed', '#6b7280'], failed: ['Failed', '#b42318'],
+                approved: ['Approving…', '#6b7280'],
+            };
+            p.innerHTML = `
+              <div class="card">
+                <h3>What AI can improve</h3>
+                <p class="muted">We look at your listing weekly and suggest what is missing.
+                  Nothing is changed on Google until you approve it here.</p>
+                <p class="muted" style="margin-top:8px">Reviews, ratings and photos are not
+                  suggested — those need real customers and real photographs, and no amount of
+                  AI substitutes for either.</p>
+              </div>
+              ${rows.length ? rows.map(r => {
+                const [txt, col] = badge[r.status] || [r.status, '#6b7280'];
+                return `
+                <div class="card">
+                  <div class="row" style="justify-content:space-between">
+                    <h3 style="margin:0">${esc(label[r.kind] || r.kind)}</h3>
+                    <span style="color:${col};font-weight:700;font-size:.78rem">${esc(txt)}</span>
+                  </div>
+                  ${r.reason ? `<p class="muted" style="margin:6px 0 0">${esc(r.reason)}</p>` : ''}
+                  <p class="lbl" style="margin-top:12px">Now</p>
+                  <p class="muted" style="margin:0">${esc(r.current_value || '(empty)')}</p>
+                  <p class="lbl" style="margin-top:10px">Suggested</p>
+                  <p style="margin:0">${esc(r.preview || '')}</p>
+                  ${r.error ? `<p style="color:#b42318;margin-top:8px">${esc(r.error)}</p>` : ''}
+                  ${r.status === 'proposed' ? `
+                    <div class="row" style="margin-top:14px">
+                      <button class="btn btn-sm" onclick="decide(${r.id},'approve')">Apply to Google</button>
+                      <button class="btn btn-sm btn-ghost" onclick="decide(${r.id},'reject')">No thanks</button>
+                    </div>` : ''}
+                </div>`;
+              }).join('') : '<div class="card"><p class="muted">No suggestions yet. We check weekly.</p></div>'}`;
+        } catch (e) { fail(p)(e); }
+    }
+
+    async function decide(id, decision) {
+        if (decision === 'approve' &&
+            !confirm('This changes your live Google listing. Apply it?')) return;
+        try {
+            await api('agent-actions.php', { method: 'POST', body: JSON.stringify({ id, decision }) });
+            openTab('suggestions');
+        } catch (e) { alert(e.message); openTab('suggestions'); }
     }
 
     async function saveAutoPost() {
