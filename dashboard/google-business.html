@@ -692,9 +692,12 @@
                     <span style="color:${col};font-weight:700;font-size:.78rem">${esc(txt)}</span>
                   </div>
                   ${r.reason ? `<p class="muted" style="margin:6px 0 0">${esc(r.reason)}</p>` : ''}
-                  <p class="lbl" style="margin-top:12px">Now</p>
+                  <p class="lbl" style="margin-top:12px">${r.status === 'applied' ? 'Before' : 'Now'}</p>
                   <p class="muted" style="margin:0">${esc(r.current_value || '(empty)')}</p>
-                  <p class="lbl" style="margin-top:10px">Suggested</p>
+                  <p class="lbl" style="margin-top:10px">${
+                      r.status === 'applied' ? 'Now live on Google'
+                    : r.status === 'rejected' ? 'We had suggested'
+                    : 'Suggested'}</p>
                   <p style="margin:0">${esc(r.preview || '')}</p>
                   ${r.error ? `<p style="color:#b42318;margin-top:8px">${esc(r.error)}</p>` : ''}
                   ${r.status === 'proposed' ? `
@@ -750,8 +753,8 @@
                 <p class="muted" style="margin-top:9px">
                   A fresh post keeps your listing active on Google. We write it from your
                   services and city, vary what it is about, and never repeat a recent one.
-                  Everything we publish appears below, so you can read it and delete anything
-                  you do not want.</p>
+                  Every post we publish is listed below so you can read it. To take one down,
+                  remove it from your Google Business Profile — we do not delete posts from here.</p>
               </div>
               <div class="card">
                 <h3>Write a post</h3>
