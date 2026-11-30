@@ -661,11 +661,43 @@
         } catch (e) { alert(e.message); }
     }
 
+    async function saveAutoPost() {
+        try {
+            await api('auto-post.php', { method: 'POST', body: JSON.stringify({
+                enabled: document.getElementById('apOn').checked,
+                every_days: parseInt(document.getElementById('apDays').value, 10),
+            }) });
+            // Re-open the tab so the toggle is redrawn from the SAVED value
+            // rather than from what is on screen. The reviews toggle not doing
+            // this is how an unsaved tick looked switched on for weeks.
+            openTab('posts');
+        } catch (e) { alert(e.message); }
+    }
+
     /* ── posts ────────────────────────────────────────────────────────── */
     async function tabPosts(p) {
         try {
             const d = await api('posts.php');
+            const ap = d.auto_post || {};
             p.innerHTML = `
+              <div class="card">
+                <h3>Automatic posts</h3>
+                <div class="row">
+                  <label class="row" style="gap:7px;font-size:.85rem">
+                    <input type="checkbox" id="apOn" ${ap.enabled ? 'checked' : ''}> Post automatically
+                  </label>
+                  <span class="muted">every</span>
+                  <select class="sel" id="apDays" style="width:auto">
+                    ${[7,10,14,21,30].map(n => `<option value="${n}" ${Number(ap.every_days || 7) === n ? 'selected' : ''}>${n} days</option>`).join('')}
+                  </select>
+                  <button class="btn btn-sm" onclick="saveAutoPost()">Save</button>
+                </div>
+                <p class="muted" style="margin-top:9px">
+                  A fresh post keeps your listing active on Google. We write it from your
+                  services and city, vary what it is about, and never repeat a recent one.
+                  Everything we publish appears below, so you can read it and delete anything
+                  you do not want.</p>
+              </div>
               <div class="card">
                 <h3>Write a post</h3>
                 <textarea class="ta" id="poBody" placeholder="What would you like to tell customers?"></textarea>
