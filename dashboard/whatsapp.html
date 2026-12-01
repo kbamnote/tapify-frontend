@@ -203,7 +203,21 @@
         .credit-box { margin-top: 10px; padding: 12px; background: #f0fdf4;
                       border: 1px solid #bbf7d0; border-radius: 9px; }
         .credit-note { font-size: .78rem; color: #166534; margin-top: 7px; line-height: 1.5; }
-    </style>
+    .wa-qr-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;
+  max-width:900px;margin:20px auto;padding:0 4px}
+.wa-qr-card{text-align:center}
+.wa-qr-card h3{font-size:1.05rem}
+.wa-qr-box{display:flex;justify-content:center;margin:18px 0 10px}
+.wa-qr-box canvas,.wa-qr-box img{border:1px solid #e5e7eb;border-radius:10px;padding:8px;background:#fff}
+.wa-qr-link{font-size:.76rem;color:#27706e;font-weight:600;word-break:break-all;
+  margin:0 0 14px;line-height:1.5}
+.wa-qr-msg{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;
+  font:inherit;font-size:.9rem;resize:vertical;margin-top:10px}
+.wa-qr-msg:focus{outline:none;border-color:#25d366}
+.wa-qr-note{margin-top:14px;padding:11px 13px;background:#fffbeb;border:1px solid #fde68a;
+  border-radius:10px;font-size:.82rem;color:#92400e;text-align:left;line-height:1.55}
+@media(max-width:820px){.wa-qr-wrap{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
     <aside class="admin-sidebar" id="adminSidebar">
@@ -261,6 +275,7 @@
         </div>
     </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="../admin.js"></script>
 <script src="../js/leadImport.js"></script>
 <script>
@@ -799,6 +814,7 @@ function barHtml(view) {
           <button class="wa-tab ${view === 'ai' ? 'active' : ''}" onclick="showAi()">AI Chatbot</button>
           <button class="wa-tab ${view === 'bc' ? 'active' : ''}" onclick="showBroadcast()">Broadcast</button>
           <button class="wa-tab ${view === 'tpl' ? 'active' : ''}" onclick="showTemplates()">Templates</button>
+          <button class="wa-tab ${view === 'qr' ? 'active' : ''}" onclick="showQr()">QR code</button>
         </div>
         <button class="btn-ghost" onclick="disconnect()">Disconnect</button>
       </div>`;
@@ -1017,6 +1033,141 @@ let tplList = [], tplDraft = null, tplBusy = false, tplMsg = '', tplErr = false;
 
 function tplBlank() {
     return { name: '', category: 'UTILITY', language: 'en', header: '', body: '', footer: '', example: [] };
+}
+
+
+/* ── QR code ───────────────────────────────────────────────────────────────
+ *
+ * A printable Click-to-Chat code. Scanning it opens WhatsApp on the customer's
+ * phone with a chat to this business already open.
+ *
+ * WHAT IT DOES NOT DO, because people expect otherwise and are then
+ * disappointed: scanning does not hand the business the scanner's number. The
+ * number arrives only when the person actually presses send. That is why the
+ * pre-filled message below is not decoration — an empty box is where most
+ * scans die, and a box that already says something needs only one tap. The
+ * panel says so out loud, rather than letting someone print a thousand
+ * stickers believing otherwise.
+ * ------------------------------------------------------------------------ */
+
+/** Remembered per browser so the wording survives a reload. */
+const QR_TEXT_KEY = 'tapify.wa.qr.text';
+const QR_TEXT_DEFAULT = 'Hi, I saw your QR code and I would like to know more.';
+
+function qrSavedText() {
+    try { const v = localStorage.getItem(QR_TEXT_KEY); return v === null ? QR_TEXT_DEFAULT : v; }
+    catch (_) { return QR_TEXT_DEFAULT; }        // private window, or storage blocked
+}
+function qrSaveText(v) {
+    try { localStorage.setItem(QR_TEXT_KEY, v); } catch (_) {}
+}
+
+/** Digits only, no plus — what wa.me expects. */
+function qrDigits() {
+    return String(status.displayPhone || '').replace(/\D/g, '');
+}
+
+function qrLink() {
+    const n = qrDigits();
+    if (!n) return '';
+    const el = document.getElementById('qrMsg');
+    const msg = (el ? el.value : qrSavedText()).trim();
+    return 'https://wa.me/' + n + (msg ? '?text=' + encodeURIComponent(msg) : '');
+}
+
+function showQr() {
+    clearInterval(pollTimer);
+
+    if (!qrDigits()) {
+        render(barHtml('qr') +
+          '<div class="card" style="max-width:620px;margin:24px auto;text-align:center">' +
+          '<h3>No number to point the code at</h3>' +
+          '<p class="muted">Your WhatsApp number has not come through yet. Reload this page, ' +
+          'and if it still does not appear, reconnect WhatsApp.</p></div>');
+        return;
+    }
+
+    render(barHtml('qr') +
+      '<div class="wa-qr-wrap">' +
+        '<div class="card wa-qr-card">' +
+          '<h3 style="margin-top:0">Your WhatsApp QR code</h3>' +
+          '<p class="muted" style="margin-top:4px">Print it on a card, a standee, a bill or the shop window. ' +
+             'Someone scans it and WhatsApp opens on their phone with a message to ' +
+             '<b>' + esc(status.displayPhone || '') + '</b> ready to send.</p>' +
+          '<div id="qrBox" class="wa-qr-box"></div>' +
+          '<p class="wa-qr-link" id="qrLinkText"></p>' +
+          '<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">' +
+            '<button class="btn" onclick="qrDownload()">Download for print</button>' +
+            '<button class="btn btn-ghost" onclick="qrCopy()">Copy link</button>' +
+            '<button class="btn btn-ghost" onclick="qrTest()">Open it myself</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card wa-qr-card">' +
+          '<h3 style="margin-top:0">The message it starts with</h3>' +
+          '<p class="muted" style="margin-top:4px">This is already typed into their box when WhatsApp opens. ' +
+             'They only have to press send.</p>' +
+          '<textarea id="qrMsg" rows="3" class="wa-qr-msg"></textarea>' +
+          '<p class="muted" style="font-size:.78rem;margin:6px 0 0">Leave it empty for a plain chat with no message.</p>' +
+          '<div class="wa-qr-note"><b>Worth knowing.</b> A scan on its own tells you nothing — you get the ' +
+            'person&rsquo;s number only once they press send. That is why the message above matters: ' +
+            'an empty box is where most scans are abandoned.</div>' +
+        '</div>' +
+      '</div>');
+
+    const box = document.getElementById('qrMsg');
+    box.value = qrSavedText();
+    box.addEventListener('input', function () { qrSaveText(box.value); qrPaint(); });
+    qrPaint();
+}
+
+/** Redraw. qrcodejs has no clear(), so the node is emptied first. */
+function qrPaint() {
+    const box = document.getElementById('qrBox');
+    const out = document.getElementById('qrLinkText');
+    if (!box || !window.QRCode) return;
+    const link = qrLink();
+    box.innerHTML = '';
+    // Drawn at 1024 and scaled down by CSS. The same element is what gets
+    // downloaded, and a 240px PNG is a blurry mess once it is printed on a
+    // standee; scaling down in the browser costs nothing.
+    new QRCode(box, {
+        text: link, width: 1024, height: 1024,
+        colorDark: '#000000', colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M,
+    });
+    box.querySelectorAll('canvas, img').forEach(function (el) {
+        el.style.width = '240px';
+        el.style.height = '240px';
+    });
+    if (out) out.textContent = link;
+}
+
+function qrDownload() {
+    // The canvas holds the full 1024px bitmap and is still in the DOM even
+    // though qrcodejs hides it behind an <img>. Fall back to that image for
+    // the browsers where qrcodejs never produces a canvas at all.
+    const cv  = document.querySelector('#qrBox canvas');
+    const img = document.querySelector('#qrBox img');
+    let href = null;
+    try { if (cv) href = cv.toDataURL('image/png'); } catch (_) {}
+    if (!href && img && img.src) href = img.src;
+    if (!href) { alert('The code is not ready yet.'); return; }
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = 'whatsapp-qr-' + qrDigits() + '.png';
+    a.click();
+}
+
+function qrCopy() {
+    const link = qrLink();
+    if (navigator.clipboard && link) navigator.clipboard.writeText(link);
+}
+
+/* Opens the customer's own journey in a new tab. Nothing is sent: WhatsApp
+   only opens the chat with the message typed, which is the point of looking. */
+function qrTest() {
+    const link = qrLink();
+    if (link) window.open(link, '_blank', 'noopener');
 }
 
 async function showTemplates() {
