@@ -6,6 +6,52 @@
 <title>How to Grow Your Business With Tapify — Free Live Session | Tapify</title>
 <meta name="description" content="A free 90-minute live session on growing your business with Tapify: get found on Google, collect reviews, never miss a WhatsApp enquiry, and turn a card tap into a customer. Sunday 6 December, 11:30 AM.">
 <link rel="canonical" href="https://www.tapify.co.in/webinar-registration">
+
+<!-- ===================================================================
+     META PIXEL
+
+     PUT YOUR PIXEL ID ON THE LINE MARKED BELOW. Until you do, this block
+     loads nothing and the page behaves exactly as it did before.
+
+     Events sent:
+       PageView  on load, from here
+       Lead      once, when the server confirms a registration
+
+     Find the id at business.facebook.com, Events Manager, Data sources.
+     It is a 15 or 16 digit number. It is not a secret; it is meant to be
+     visible in the page source.
+     =================================================================== -->
+<script>
+window.TAPIFY_META_PIXEL_ID = '';   // <-- e.g. '1234567890123456'
+window.tapifyTrack = function () {};  // replaced below once an id is set
+
+(function () {
+  var id = window.TAPIFY_META_PIXEL_ID;
+  if (!id || !/^d{8,20}$/.test(id)) {
+    // No id configured. Said out loud rather than failing quietly: a landing
+    // page with no pixel looks identical to one with a working pixel, and
+    // being able to measure the ads is the whole reason this is here.
+    if (window.console) console.warn('[tapify] No Meta pixel id set. Ad conversions are not being measured. See the META PIXEL block in the head of this page.');
+    return;
+  }
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window,document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', id);
+  fbq('track', 'PageView');
+
+  // One wrapper, so the rest of the page never has to know whether a pixel
+  // is configured and a missing one can never throw inside the form handler.
+  window.tapifyTrack = function (event, params) {
+    try { fbq('track', event, params || {}); } catch (e) {}
+  };
+})();
+</script>
 <meta property="og:title" content="How to Grow Your Business With Tapify — Free Live Session">
 <meta property="og:description" content="More customers found you on Google, more reviews, no enquiry missed. 90 minutes, live on Google Meet, free. Sunday 6 December 2026, 11:30 AM IST.">
 <meta property="og:type" content="website">
@@ -381,6 +427,18 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;border
 .btn:disabled{opacity:.6;cursor:default}
 .msg{margin-top:12px;font-size:.88rem;min-height:18px;line-height:1.5}
 .msg.err{color:#b42318}.msg.ok{color:var(--ok);font-weight:700}
+
+/* the folded-away optional fields */
+.more-fields{margin:4px 0 14px}
+.more-fields summary{cursor:pointer;list-style:none;font-size:.85rem;font-weight:700;
+  color:var(--ink);padding:9px 12px;border:1px dashed var(--line);border-radius:10px;
+  background:#fcfaf7;display:flex;align-items:center;gap:7px;user-select:none}
+.more-fields summary::-webkit-details-marker{display:none}
+.more-fields summary::before{content:"+";font-weight:800;color:var(--gold);font-size:1rem;line-height:1}
+.more-fields[open] summary::before{content:"−"}
+.more-fields summary span{color:var(--muted);font-weight:500}
+.more-fields summary:hover{border-color:var(--gold)}
+.more-fields[open] summary{margin-bottom:12px}
 .tiny{font-size:.75rem;color:var(--muted);margin-top:10px;text-align:center}
 
 /* grids */
@@ -994,8 +1052,8 @@ footer a{color:#ffd79a;text-decoration:none}
 
     <div class="topbar-row-2">
       <span class="topbar-fee">
-        <span class="desktop-fee">🎟️ <b>Fee:</b> <s style="opacity:.65">₹999</s> <span class="fee-tag-free">100% FREE (First 100 Users)</span></span>
-        <span class="mobile-fee">🎟️ <span class="fee-tag-free">100% FREE (First 100)</span></span>
+        <span class="desktop-fee">🎟️ <b>Fee:</b> <span class="fee-tag-free">Free</span></span>
+        <span class="mobile-fee">🎟️ <span class="fee-tag-free">Free</span></span>
       </span>
       <span class="topbar-sep">·</span>
       <div class="topbar-timer-wrap">
@@ -1017,9 +1075,16 @@ footer a{color:#ffd79a;text-decoration:none}
 <section class="hero">
   <div class="banner-video-wrap">
     <div class="banner-video-container" id="bannerVideoContainer">
-      <video class="banner-video" id="bannerVideo" autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback>
-        <source src="images/webinar-banner.mp4" type="video/mp4">
-        <source src="images/WhatsApp%20Video%202026-11-26%20at%2012.29.52%20PM.mp4" type="video/mp4">
+      <!-- The source here was a 90 MB 1920x1080 file with preload="auto", so every
+           phone on a mobile connection pulled 90 MB before the page settled. Now a
+           poster paints immediately, phones get a 640px/5.4 MB cut and desktop a
+           1280px/12 MB one, and preload="none" stops the browser buffering the
+           whole file ahead of playback. -->
+      <video class="banner-video" id="bannerVideo" loop muted playsinline webkit-playsinline
+             preload="none" poster="images/webinar-banner-poster.jpg"
+             disablepictureinpicture disableremoteplayback>
+        <source src="images/webinar-banner-480.mp4" type="video/mp4" media="(max-width: 820px)">
+        <source src="images/webinar-banner-720.mp4" type="video/mp4">
       </video>
 
       <!-- Mute / Unmute Floating Button -->
@@ -1037,8 +1102,39 @@ footer a{color:#ffd79a;text-decoration:none}
         var container = document.getElementById('bannerVideoContainer');
         if (!vid || !soundBtn) return;
 
+        // Start the video only once the page itself has finished loading, and
+        // not at all on a metered or very slow connection. The <video> has no
+        // autoplay attribute for this reason: with it the browser begins
+        // fetching the file while the page is still painting, and on a phone
+        // that is the difference between a page that appears instantly and one
+        // that appears to hang. The poster is what the visitor sees until then.
+        var started = false;
+        function startBanner() {
+          if (started) return;
+          started = true;
+          var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+          if (c && (c.saveData === true || /^(slow-)?2g$/.test(c.effectiveType || ""))) {
+            // Data Saver on, or 2G. Leave the poster up; the Unmute button
+            // doubles as a play control because every path below calls play().
+            return;
+          }
+          startPlayback();
+        }
+        // Two triggers, because window.load alone is not dependable here: this
+        // page pulls Google Fonts and Font Awesome from other origins, and while
+        // either of those is still in flight the load event has not fired. Tested
+        // with a slow CDN and the video never started at all. So: load if it
+        // comes, and a hard fallback 2.5s after the DOM is ready either way.
+        if (document.readyState === "complete") {
+          setTimeout(startBanner, 0);
+        } else {
+          window.addEventListener("load", function() { setTimeout(startBanner, 300); });
+          setTimeout(startBanner, 2500);
+        }
+
         // Auto-resume if anything attempts to pause it
         vid.addEventListener('pause', function() {
+          if (!started) return;   // do not pull the file in before we mean to
           vid.play().catch(function() {});
         });
         vid.addEventListener('ended', function() {
@@ -1088,12 +1184,13 @@ footer a{color:#ffd79a;text-decoration:none}
           }
         }
 
-        // Start playback immediately
-        startPlayback();
+        // NOT called here. startBanner() above calls it after window load, so
+        // the video download never competes with the first paint. Calling it
+        // at parse time is what made preload="none" and the poster pointless.
 
         // Also handle visibility changes (tab switch)
         document.addEventListener('visibilitychange', function() {
-          if (!document.hidden && vid.paused) {
+          if (!document.hidden && vid.paused && started) {
             vid.play().catch(function() {});
           }
         });
@@ -1134,19 +1231,20 @@ footer a{color:#ffd79a;text-decoration:none}
   </div>
   <div class="wrap">
     <div>
-      <span class="pill" data-wb="duration">LIVE WORKSHOP · 90 MINS &nbsp;·&nbsp; FREE FOR FIRST 100 USERS (<s style="opacity:.75">₹999</s> <span style="color:#ffd79a;font-weight:800">100% FREE</span>)</span>
+      <span class="pill" data-wb="duration">LIVE WORKSHOP · 90 MINS &nbsp;·&nbsp; <span style="color:#ffd79a;font-weight:800">FREE</span></span>
       <h1>How to actually grow your business <span>using Tapify</span></h1>
       <p class="sub">Not a feature tour. 90 minutes on the things that bring customers in — getting found on Google, collecting reviews on purpose, answering every WhatsApp enquiry even at midnight, and turning one card tap into a paying customer. Shown live in a real account, with your questions answered.</p>
       <div class="meta">
         <div><i class="fas fa-calendar-day"></i><span data-wb="dateShort">6 Dec 2026</span></div>
         <div><i class="fas fa-clock"></i><span data-wb="time">11:30 AM IST</span></div>
         <div><i class="fas fa-video"></i>Live on Google Meet</div>
-        <div><i class="fas fa-indian-rupee-sign"></i>First 100 Users: <s style="opacity:.75">₹999</s> <b style="color:#ffd79a">100% FREE</b></div>
+        <div><i class="fas fa-indian-rupee-sign"></i><b style="color:#ffd79a">Free to attend</b></div>
       </div>
     </div>
     <!-- Session Speaker: photo shifted up, larger, with Image 2 nameplate layout -->
     <div class="hero-speaker-wrap">
-      <img class="hero-figure" src="images/abid-khan-speaker.png" alt="Abid Khan" aria-hidden="true">
+      <img class="hero-figure" src="images/abid-khan-speaker.webp" width="900" height="1126"
+           alt="Abid Khan" aria-hidden="true" decoding="async" fetchpriority="low">
       <div class="hero-speaker-card">
         <div class="hsc-name">ABID KHAN</div>
         <div class="hsc-title1">Founder &amp; MD – Mr. Print World Pvt. Ltd.</div>
@@ -1158,7 +1256,7 @@ footer a{color:#ffd79a;text-decoration:none}
       <div class="card-timer-header">
         <div class="card-urgency">
           <span class="pulse-dot"></span>
-          <span>⚡ <b>Free for First 100 Users Only</b> · Closes in:</span>
+          <span>⚡ <b>Free live session</b> · Starts in:</span>
           <span class="card-timer-inline">
             <b data-timer="d">08</b>d : <b data-timer="h">23</b>h : <b data-timer="m">59</b>m : <b data-timer="s">59</b>s
           </span>
@@ -1176,6 +1274,9 @@ footer a{color:#ffd79a;text-decoration:none}
         <label for="f-phone">WhatsApp number *</label>
         <input id="f-phone" name="phone" type="tel" required autocomplete="tel"
                inputmode="numeric" placeholder="10-digit mobile number">
+
+        <details class="more-fields">
+          <summary>Add your business details <span>(optional)</span></summary>
 
         <label for="f-email">Email</label>
         <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
@@ -1203,15 +1304,9 @@ footer a{color:#ffd79a;text-decoration:none}
 
         <label for="f-city">City</label>
         <input id="f-city" name="city" type="text" autocomplete="address-level2" placeholder="Nagpur">
+        </details>
 
         <button class="btn" id="submitBtn" type="submit">Reserve my seat</button>
-        <div class="fee-pop-badge">
-          <span class="fee-badge-pill">
-            <span>🎟️ First 100 Users:</span>
-            <s class="fee-old">₹999</s>
-            <b class="fee-free">100% FREE</b>
-          </span>
-        </div>
         <div class="msg" id="msg"></div>
         <p class="tiny">The joining link comes to your WhatsApp. No spam. Join on a laptop if you can — a lot of this is worth following along with.</p>
       </form>
@@ -1240,13 +1335,6 @@ footer a{color:#ffd79a;text-decoration:none}
     </div>
     <div class="reg-cta-wrap">
       <a href="#formCard" class="reg-cta-btn">Reserve my seat</a>
-      <div class="fee-pop-badge">
-        <span class="fee-badge-pill">
-          <span>🎟️ First 100 Users:</span>
-          <s class="fee-old">₹999</s>
-          <b class="fee-free">100% FREE</b>
-        </span>
-      </div>
     </div>
   </div>
 </section>
@@ -1256,7 +1344,7 @@ footer a{color:#ffd79a;text-decoration:none}
     <h2>Workshop Schedule</h2>
     <p class="lead">90 minutes, then questions for as long as there are questions. Join on a laptop if you can — most of this is worth following along with.</p>
     <div class="run">
-      <div class="runrow"><b>11:30 AM</b><div><h3>Where your customers actually come from</h3><p>The four places a local business gets found in 2026, and roughly what each is worth. Five minutes, so the rest makes sense.</p></div></div>
+      <div class="runrow"><b>11:30 AM</b><div><h3>Where your customers actually come from</h3><p>The four places a local business gets found in 2026, and roughly what each is worth. Ten minutes, so the rest makes sense.</p></div></div>
       <div class="runrow"><b>11:40 AM</b><div><h3>Getting found on Google</h3><p>Your Google Business Profile, the fields that move the map ranking, and posting to it without opening Google at all.</p></div></div>
       <div class="runrow"><b>11:55 AM</b><div><h3>Reviews, on purpose</h3><p>The request that customers act on, sending it in bulk after a day's jobs, auto-replies, and handling a one-star before it costs you.</p></div></div>
       <div class="runrow"><b>12:10 PM</b><div><h3>Never missing an enquiry</h3><p>WhatsApp auto-reply and an AI chatbot taught your own prices and timings — set up live, from blank to answering, in one sitting.</p></div></div>
@@ -1266,13 +1354,6 @@ footer a{color:#ffd79a;text-decoration:none}
     </div>
     <div class="reg-cta-wrap">
       <a href="#formCard" class="reg-cta-btn">Reserve my seat</a>
-      <div class="fee-pop-badge">
-        <span class="fee-badge-pill">
-          <span>🎟️ First 100 Users:</span>
-          <s class="fee-old">₹999</s>
-          <b class="fee-free">100% FREE</b>
-        </span>
-      </div>
     </div>
   </div>
 </section>
@@ -1305,7 +1386,9 @@ footer a{color:#ffd79a;text-decoration:none}
   <div class="wrap">
     <div class="host">
       <div class="host-pic">
-        <img src="images/abid-khan-podium.png?v=2" alt="Abid Khan speaking at the Business Leadership Summit">
+        <img src="images/abid-khan-podium.webp" width="910" height="968"
+               alt="Abid Khan speaking at the Business Leadership Summit"
+               loading="lazy" decoding="async">
       </div>
       <div>
         <h2>Taken by Abid Khan</h2>
@@ -1317,13 +1400,6 @@ footer a{color:#ffd79a;text-decoration:none}
         <a href="/businesses" style="color:var(--ink2);font-weight:700;font-size:.92rem">See businesses already using Tapify →</a>
         <div class="reg-cta-wrap" style="margin:26px 0 0; align-items:center; max-width:420px">
           <a href="#formCard" class="reg-cta-btn">Reserve my seat</a>
-          <div class="fee-pop-badge" style="width:100%; justify-content:center">
-            <span class="fee-badge-pill">
-              <span>🎟️ First 100 Users:</span>
-              <s class="fee-old">₹999</s>
-              <b class="fee-free">100% FREE</b>
-            </span>
-          </div>
         </div>
       </div>
     </div>
@@ -1331,17 +1407,10 @@ footer a{color:#ffd79a;text-decoration:none}
 </section>
 
 <section class="cta2">
-  <h2>Save your seat — Free for first 100 users (<s style="opacity:.7;font-weight:400">₹999</s> <span style="color:#ffd79a">100% FREE</span>)</h2>
+  <h2>Save your seat</h2>
   <p>90 minutes on what actually brings customers in, with your own questions answered. The joining link comes to your WhatsApp.</p>
   <div class="reg-cta-wrap">
     <a href="#formCard" class="reg-cta-btn">Reserve my seat</a>
-    <div class="fee-pop-badge">
-      <span class="fee-badge-pill">
-        <span>🎟️ First 100 Users:</span>
-        <s class="fee-old">₹999</s>
-        <b class="fee-free">100% FREE</b>
-      </span>
-    </div>
   </div>
 </section>
 
@@ -1352,18 +1421,13 @@ footer a{color:#ffd79a;text-decoration:none}
     <div class="srp-info">
       <div class="srp-badge">
         <span class="srp-pulse-dot"></span>
-        <span>⚡ <b>Free for First 100 Users Only</b> · 6 Dec 2026, 11:30 AM</span>
+        <span>⚡ <b>Free live session</b> · 6 Dec 2026, 11:30 AM</span>
       </div>
       <div class="srp-title">How to actually grow your business <span>using Tapify</span></div>
       <div class="srp-speaker">Speaker: <b>Abid Khan</b> (Founder, Tapify)</div>
     </div>
     <div class="srp-action">
       <a href="#formCard" class="srp-btn" id="srpReserveBtn">Reserve my seat</a>
-      <div class="srp-fee">
-        <span>🎟️ First 100:</span>
-        <s class="srp-old">₹999</s>
-        <b class="srp-free">100% FREE</b>
-      </div>
     </div>
   </div>
 </div>
@@ -1383,7 +1447,7 @@ const WEBINAR = {
   dateLong:    'Sunday, 6 December 2026',      // 6 Dec 2026 is a Sunday
   dateShort:   '6 Dec 2026',                   // check the weekday whenever you edit this
   time:        '11:30 AM IST',
-  duration:    'LIVE WORKSHOP · 90 MINS &nbsp;·&nbsp; FREE FOR FIRST 100 USERS (<s style="opacity:.75">₹999</s> <span style="color:#ffd79a;font-weight:800">100% FREE</span>)',
+  duration:    'LIVE WORKSHOP · 90 MINS &nbsp;·&nbsp; <span style="color:#ffd79a;font-weight:800">FREE</span>',
   speakerName: 'the Tapify team',
   speakerBio:  ''                              // leave blank to keep the default text
 };
@@ -1510,6 +1574,14 @@ form.addEventListener('submit', async (e) => {
     });
     const j = await r.json();
     if (!j.success) throw new Error(j.message || 'Could not register.');
+
+    // Fired here, after the server has confirmed it, and not on submit. A Lead
+    // counted on submit includes everyone who failed validation or hit an error,
+    // which is how an ad account learns to optimise for the wrong people.
+    window.tapifyTrack('Lead', {
+      content_name: WEBINAR.slug,
+      content_category: 'webinar_registration'
+    });
 
     celebrate(String(data.name || '').trim(), j.data || {});
   } catch (err) {
