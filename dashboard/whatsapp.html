@@ -1146,7 +1146,7 @@ async function qrLoadLeads() {
         const d = await qrApi('leads.php');
         qrLeads = d.leads || [];
         qrLeadInfo = d;
-    } catch (_) { qrLeads = []; qrLeadInfo = {}; }
+    } catch (_) { qrLeads = []; qrLeadInfo = { failed: true }; }
     const box = document.getElementById('qrLeadsBox');
     if (box) box.innerHTML = qrLeadsHtml();
 }
@@ -1358,16 +1358,29 @@ function qrLeadsHtml() {
 
     let note = '';
     if (!rows.length) {
-        if (qrLeadInfo.inboxReadable === false) {
+        if (qrLeadInfo.failed) {
+            note = 'Could not check your inbox just now, so this list may not be up to date. '
+                 + 'The scan counts above come from our own server and are unaffected.';
+        } else if (qrLeadInfo.inboxReadable === false) {
             note = 'Connect WhatsApp to see who messages you from these codes. The codes themselves '
                  + 'work without it — the scan counts above are real — but reading your inbox needs '
                  + 'the connection.';
         } else if (qrLeadInfo.attributable === false) {
             note = 'None of your codes has a starting message, so nobody can be matched back to one. '
                  + 'Add a message to a code and anyone who sends it will appear here.';
+        } else if (!qrLeadInfo.checked) {
+            // Inbox readable, but it holds nothing at all. If somebody has in fact
+            // sent a message, the message is not reaching the inbox — which is a
+            // connection problem, not a QR one, and saying 'nobody has messaged'
+            // would send them looking in the wrong place for days.
+            note = 'Nobody has messaged from a QR code yet — your inbox has no conversations at all. '
+                 + 'If somebody did send one, it has not arrived in your inbox either, so the problem '
+                 + 'is the WhatsApp connection rather than the QR code.';
         } else {
-            note = 'Nobody has messaged from a QR code yet. Remember a scan on its own leaves no trace — '
-                 + 'this fills up only when someone presses send.';
+            note = 'Nobody has messaged from a QR code yet. Your inbox has ' + qrLeadInfo.checked + ' '
+                 + (qrLeadInfo.checked === 1 ? 'conversation' : 'conversations') + ', none starting '
+                 + 'with a code\u2019s message. Remember a scan on its own leaves no trace, and anyone who '
+                 + 'clears the message before sending cannot be matched to a code.';
         }
     }
 
