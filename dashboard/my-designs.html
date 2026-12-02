@@ -128,6 +128,11 @@
         .warn { background: #fdf6e7; border: 1px solid #e3c178; border-radius: 10px; padding: 10px 12px;
                 font-size: .78rem; color: #6b5420; margin-top: 10px; line-height: 1.5; }
         .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .inp, .ta { width: 100%; border: 1px solid #e9e3dc; border-radius: 10px; padding: 10px 12px;
+                    font: inherit; font-size: .88rem; color: #153e3f; background: #fff; }
+        .inp:focus, .ta:focus { outline: 0; border-color: #d19a66; }
+        .ta { resize: vertical; min-height: 76px; line-height: 1.5; }
+        .inp:disabled { background: #f7f5f2; color: #9ca3af; }
     </style>
 </head>
 <body>
@@ -221,7 +226,25 @@
         return j.data || {};
     }
 
+    // api() above is hardwired to /api/designs/. The Google endpoints live
+    // elsewhere and answer in the same envelope, so they get their own.
+    async function gbp(file, body) {
+        const r = await fetch(API + '/api/google/gbp/' + file, {
+            method: body ? 'POST' : 'GET',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
+        return j.data || {};
+    }
+
     let cats = [], cat = 0, designs = [], savedIds = new Set(), timer = null, mode = 'all';
+    // Whether this customer has a Google listing connected. Null until
+    // asked, so the button is simply absent rather than flickering in for
+    // people who have no listing to post to.
+    let gbpOn = null, postingDesign = null;
     // Search is client-side: list.php has no search parameter, and one
     // category is at most 50 designs, already loaded. Filtering here is
     // instant and needs no round trip.
@@ -327,6 +350,24 @@
         load(false);
     }
 
+    /**
+     * Is a Google listing connected? Asked once and cached for the page.
+     *
+     * Failures are swallowed on purpose: not having Google connected is the
+     * ordinary case, and somebody browsing designs must never see an error
+     * about a feature they are not using. The button just does not appear.
+     */
+    async function checkGoogle() {
+        if (gbpOn !== null) return gbpOn;
+        try {
+            const d = await gbp('status.php');
+            // status.php nests it: { connected, location: { id, title } | null }.
+            // A connection with no location linked cannot be posted to.
+            gbpOn = !!(d.connected && d.location && d.location.id);
+        } catch (_) { gbpOn = false; }
+        return gbpOn;
+    }
+
     async function load(autoAdvance, tried) {
         const out = document.getElementById('out');
         const saved = mode === 'saved';
@@ -342,7 +383,9 @@
         if (saved) q.set('saved', '1'); else q.set('category_id', String(cat));
 
         try {
-            const d = await api('list.php?' + q.toString());
+            // Both at once: the status call must not delay the designs, and
+            // the tiles are repainted below once both have answered.
+            const [d] = await Promise.all([api('list.php?' + q.toString()), checkGoogle()]);
             designs = d.designs || [];
             // saved_ids is the user's WHOLE saved set, not just this page, so
             // the tab count is right whichever category is open.
@@ -408,11 +451,121 @@
                           onclick="toggleSave(${id})"><i class="fa-solid fa-heart"></i> ${on ? 'Saved' : 'Save'}</button>
                   <button class="btn btn-ghost btn-ico" title="Share this design"
                           onclick="shareTile(${id})"><i class="fa-solid fa-share-nodes"></i></button>
+                  ${gbpOn ? `<button class="btn btn-ghost btn-ico" title="Put this on your Google listing"
+                          onclick="openPostToGoogle(${id})"><i class="fa-brands fa-google"></i></button>` : ''}
                   <a class="btn btn-ghost btn-ico" title="Open the original" href="${esc(d.image_url)}"
                      target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i></a>
                 </div>
               </div>
             </div>`; }).join('') + '</div>';
+    }
+
+    /* ── put a design on the Google listing ───────────────────────── */
+
+    function openPostToGoogle(id) {
+        const d = designs.find((x) => Number(x.id) === Number(id));
+        if (!d) return;
+        postingDesign = d;
+
+        // Default to an hour from now, rounded down to the minute. A
+        // festival post is usually booked for a morning, and starting from
+        // 'now' would mean the first thing anybody does is change it.
+        const t = new Date(Date.now() + 3600e3);
+        const pad = (n) => String(n).padStart(2, '0');
+        const local = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate())
+                    + 'T' + pad(t.getHours()) + ':' + pad(t.getMinutes());
+
+        const w = document.createElement('div');
+        w.className = 'back';
+        w.id = 'gpBack';
+        w.onclick = (e) => { if (e.target === w) closePostToGoogle(); };
+        w.innerHTML = `
+          <div class="sheet" style="max-width:520px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <h3 style="margin:0">Post to your Google listing</h3>
+              <button class="btn btn-ghost" onclick="closePostToGoogle()">Close</button>
+            </div>
+            <img src="${esc(d.image_url)}" alt="" style="width:100%;border-radius:12px;margin:14px 0">
+            <label class="lbl">What it should say</label>
+            <textarea class="ta" id="gpText" rows="3" style="width:100%"
+               placeholder="Wishing you and your family a very happy Diwali…"></textarea>
+            <p class="muted" style="font-size:.8rem;margin:6px 0 0">Google will not accept a
+               picture on its own, so a line of text is required.</p>
+            <label class="row" style="gap:8px;margin-top:14px;font-size:.88rem">
+              <input type="checkbox" id="gpPhoto" checked> Add it to my photos as well
+            </label>
+            <p class="muted" style="font-size:.8rem;margin:4px 0 0">A post fades out of your
+               updates. A photo stays in your gallery, and recent photos are part of how
+               Google ranks the listing.</p>
+            <label class="lbl" style="margin-top:16px">When</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <label class="row" style="gap:6px;font-size:.88rem">
+                <input type="radio" name="gpWhen" value="now" checked
+                   onchange="document.getElementById('gpAt').disabled = true"> Now
+              </label>
+              <label class="row" style="gap:6px;font-size:.88rem">
+                <input type="radio" name="gpWhen" value="later"
+                   onchange="document.getElementById('gpAt').disabled = false"> Later
+              </label>
+              <input class="inp" type="datetime-local" id="gpAt" value="${local}" disabled
+                 style="width:auto">
+            </div>
+            <div class="row" style="margin-top:18px;gap:10px">
+              <button class="btn" id="gpGo" onclick="submitPostToGoogle()">Post</button>
+              <span class="muted" id="gpMsg"></span>
+            </div>
+          </div>`;
+        document.body.appendChild(w);
+    }
+
+    function closePostToGoogle() {
+        const w = document.getElementById('gpBack');
+        if (w) w.remove();
+        postingDesign = null;
+    }
+
+    async function submitPostToGoogle() {
+        const d = postingDesign;
+        if (!d) return;
+        const msg  = document.getElementById('gpMsg');
+        const go   = document.getElementById('gpGo');
+        const text = (document.getElementById('gpText').value || '').trim();
+        if (!text) { msg.textContent = 'Write a line to go with it.'; return; }
+
+        const photo = document.getElementById('gpPhoto').checked;
+        const later = document.querySelector('input[name="gpWhen"]:checked').value === 'later';
+        const at    = document.getElementById('gpAt').value;
+        if (later && !at) { msg.textContent = 'Pick a date and time.'; return; }
+
+        go.disabled = true;
+        msg.textContent = later ? 'Scheduling…' : 'Sending to Google…';
+        try {
+            if (later) {
+                await gbp('scheduled-posts.php', {
+                    summary: text, image_url: d.image_url, design_id: Number(d.id),
+                    also_photo: photo, scheduled_for: at,
+                });
+                msg.textContent = 'Scheduled.';
+            } else {
+                await gbp('posts.php', { summary: text, image_url: d.image_url });
+                // The post is already live. A failed gallery copy is worth
+                // mentioning but must not read as the post having failed.
+                if (photo) {
+                    try {
+                        await gbp('photos.php', { source_url: d.image_url, category: 'ADDITIONAL' });
+                    } catch (pe) {
+                        msg.textContent = 'Posted. The photo copy did not go: ' + pe.message;
+                        setTimeout(closePostToGoogle, 4000);
+                        return;
+                    }
+                }
+                msg.textContent = 'Posted to Google.';
+            }
+            setTimeout(closePostToGoogle, 1200);
+        } catch (e) {
+            go.disabled = false;
+            msg.textContent = e.message;
+        }
     }
 
     async function toggleSave(id) {
