@@ -1376,6 +1376,14 @@ function qrLeadsHtml() {
             note = 'Nobody has messaged from a QR code yet — your inbox has no conversations at all. '
                  + 'If somebody did send one, it has not arrived in your inbox either, so the problem '
                  + 'is the WhatsApp connection rather than the QR code.';
+        } else if (qrLeadInfo.firstMessageSeen === false) {
+            // Conversations are coming through, but only their latest message.
+            // Anybody who has spoken since — or been replied to — is invisible
+            // to matching, which looks exactly like nobody having messaged.
+            note = 'Your inbox has ' + qrLeadInfo.checked + ' '
+                 + (qrLeadInfo.checked === 1 ? 'conversation' : 'conversations') + ', but only the most '
+                 + 'recent message in each one can be read at the moment, so anyone who has sent or been '
+                 + 'sent anything since cannot be matched to a code yet. New leads will still appear.';
         } else {
             note = 'Nobody has messaged from a QR code yet. Your inbox has ' + qrLeadInfo.checked + ' '
                  + (qrLeadInfo.checked === 1 ? 'conversation' : 'conversations') + ', none starting '
