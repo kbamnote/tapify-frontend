@@ -30,7 +30,7 @@
             ]
         },
         {
-            "source": "/(features|businesses|careers|contact|login|plans|privacy-policy|terms|vcard-templates|webinar-registration|website-demos|webstore-templates)?",
+            "source": "/(features|services|businesses|careers|contact|login|plans|privacy-policy|terms|vcard-templates|webinar-registration|website-demos|webstore-templates)?",
             "headers": [
                 {
                     "key": "X-Content-Type-Options",
@@ -86,7 +86,7 @@
             "destination": "https://app.tapify.co.in/uploads/$1"
         },
         {
-            "source": "/:slug((?!admin|dashboard|login|index|vcard-templates|webstore|images|templates|webStore_templates|uploads).*)",
+            "source": "/:slug((?!admin|dashboard|login|index|services|vcard-templates|webstore|images|templates|webStore_templates|uploads).*)",
             "destination": "https://app.tapify.co.in/:slug"
         }
     ]

@@ -1133,3 +1133,235 @@ document.querySelectorAll('.story-video').forEach(function (video) {
         });
     });
 });
+
+
+/* ===== 3D PERSPECTIVE TILT ENGINE ([data-tilt-3d]) ===== */
+(function init3DTiltCards() {
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (prefersReduced || isCoarsePointer) return;
+
+    const cards = document.querySelectorAll('[data-tilt-3d]');
+    if (!cards.length) return;
+
+    cards.forEach(function (card) {
+        let rafId = null;
+        const maxTilt = card.classList.contains('eco-workflow-3d') ? 3.5 : 8;
+
+        card.addEventListener('mousemove', function (e) {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width;
+            const py = (e.clientY - rect.top) / rect.height;
+            const rx = ((0.5 - py) * 2 * maxTilt).toFixed(2);
+            const ry = ((px - 0.5) * 2 * maxTilt).toFixed(2);
+            const mx = (px * 100).toFixed(1) + '%';
+            const my = (py * 100).toFixed(1) + '%';
+
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(function () {
+                card.style.setProperty('--rx', rx + 'deg');
+                card.style.setProperty('--ry', ry + 'deg');
+                card.style.setProperty('--ty', '-6px');
+                card.style.setProperty('--mx', mx);
+                card.style.setProperty('--my', my);
+            });
+        });
+
+        card.addEventListener('mouseleave', function () {
+            if (rafId) cancelAnimationFrame(rafId);
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+            card.style.setProperty('--ty', '0px');
+        });
+    });
+})();
+
+
+/* ===== SCROLL REVEAL ANIMATIONS ===== */
+(function initScrollReveals() {
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) return;
+
+    const targets = document.querySelectorAll(
+        '.eco-hub-visual, .eco-3d-card, .eco-workflow-3d, .feature-card, .how-step, .comparison-card, .cta-box'
+    );
+    if (!targets.length) return;
+
+    targets.forEach(function (el, idx) {
+        el.classList.add('reveal-ready');
+        if (el.classList.contains('eco-3d-card') || el.classList.contains('feature-card') || el.classList.contains('how-step')) {
+            el.style.transitionDelay = ((idx % 3) * 85) + 'ms';
+        }
+    });
+
+    const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('reveal-in');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    targets.forEach(function (el) {
+        observer.observe(el);
+    });
+})();
+
+
+/* ===== THREE.JS 3D MOTION GRAPHICS ENGINE ===== */
+(function initEcosystem3DMotion() {
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || typeof THREE === 'undefined') return;
+
+    const hosts = document.querySelectorAll('.ecosystem-3d-section, .srv-hero');
+    if (!hosts.length) return;
+
+    hosts.forEach(function (host) {
+        let renderer;
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.className = 'motion-3d-canvas';
+            canvas.setAttribute('aria-hidden', 'true');
+            host.insertBefore(canvas, host.firstChild);
+
+            const W = host.clientWidth || window.innerWidth;
+            const H = host.clientHeight || 520;
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(W, H, false);
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 100);
+            camera.position.z = 9;
+
+            const group = new THREE.Group();
+            group.position.set(host.classList.contains('srv-hero') ? 2.6 : 0, 0, 0);
+            scene.add(group);
+
+            // Wireframe Icosahedron
+            const icoGeo = new THREE.IcosahedronGeometry(2.0, 1);
+            const icoMat = new THREE.MeshBasicMaterial({
+                color: 0xdba84f,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.22
+            });
+            const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+            group.add(icoMesh);
+
+            // Orbital Ring 1 (Gold)
+            const ring1Geo = new THREE.TorusGeometry(2.9, 0.022, 12, 90);
+            const ring1Mat = new THREE.MeshBasicMaterial({
+                color: 0xdba84f,
+                transparent: true,
+                opacity: 0.34
+            });
+            const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+            ring1.rotation.x = Math.PI * 0.35;
+            ring1.rotation.y = Math.PI * 0.15;
+            group.add(ring1);
+
+            // Orbital Ring 2 (Cyan)
+            const ring2Geo = new THREE.TorusGeometry(3.45, 0.018, 12, 90);
+            const ring2Mat = new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                transparent: true,
+                opacity: 0.26
+            });
+            const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+            ring2.rotation.x = -Math.PI * 0.3;
+            ring2.rotation.y = -Math.PI * 0.2;
+            group.add(ring2);
+
+            // 3D Floating Particles
+            const pCount = 75;
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+                pPos[i * 3]     = (Math.random() - 0.5) * 16;
+                pPos[i * 3 + 1] = (Math.random() - 0.5) * 9;
+                pPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const pMat = new THREE.PointsMaterial({
+                color: 0xffd79a,
+                size: 0.075,
+                transparent: true,
+                opacity: 0.65
+            });
+            const particles = new THREE.Points(pGeo, pMat);
+            scene.add(particles);
+
+            let targetX = 0, targetY = 0;
+            host.addEventListener('mousemove', function (e) {
+                const rect = host.getBoundingClientRect();
+                targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 1.1;
+                targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.7;
+            });
+
+            let isVisible = true;
+            if ('IntersectionObserver' in window) {
+                const visObs = new IntersectionObserver(function (entries) {
+                    isVisible = entries[0].isIntersecting;
+                }, { threshold: 0.02 });
+                visObs.observe(host);
+            }
+
+            window.addEventListener('resize', function () {
+                const nw = host.clientWidth || window.innerWidth;
+                const nh = host.clientHeight || 520;
+                camera.aspect = nw / nh;
+                camera.updateProjectionMatrix();
+                renderer.setSize(nw, nh, false);
+            });
+
+            const clock = new THREE.Clock();
+            function tick() {
+                requestAnimationFrame(tick);
+                if (!isVisible) return;
+                const t = clock.getElapsedTime();
+                icoMesh.rotation.x = t * 0.18;
+                icoMesh.rotation.y = t * 0.24;
+                ring1.rotation.z = t * 0.22;
+                ring2.rotation.z = -t * 0.16;
+                particles.rotation.y = t * 0.04;
+
+                camera.position.x += (targetX - camera.position.x) * 0.04;
+                camera.position.y += (-targetY - camera.position.y) * 0.04;
+                camera.lookAt(0, 0, 0);
+
+                renderer.render(scene, camera);
+            }
+            tick();
+        } catch (err) {
+            if (renderer) renderer.dispose();
+        }
+    });
+})();
+
+
+/* ===== MAKE FULL SERVICE CARDS CLICKABLE ===== */
+(function initClickableServiceCards() {
+    const cards = document.querySelectorAll('.eco-3d-card, .srv-3d-light-card');
+    if (!cards.length) return;
+
+    cards.forEach(function (card) {
+        const primaryLink = card.querySelector('a.eco-link, a.srv-card-cta');
+        if (!primaryLink) return;
+
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function (e) {
+            if (e.target.closest('a, button')) return;
+            const sel = window.getSelection ? window.getSelection().toString() : '';
+            if (sel && sel.length > 0) return;
+
+            if (e.ctrlKey || e.metaKey) {
+                window.open(primaryLink.href, '_blank', 'noopener');
+            } else {
+                window.location.href = primaryLink.href;
+            }
+        });
+    });
+})();
