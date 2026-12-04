@@ -86,7 +86,7 @@
             "destination": "https://app.tapify.co.in/uploads/$1"
         },
         {
-            "source": "/:slug((?!admin|dashboard|login|index|services|nagpur|vcard-templates|webstore|images|templates|webStore_templates|uploads).*)",
+            "source": "/:slug((?!admin|dashboard|login|index|services|nagpur|sitemap|vcard-templates|webstore|images|templates|webStore_templates|uploads).*)",
             "destination": "https://app.tapify.co.in/:slug"
         }
     ]
