@@ -5216,3 +5216,33 @@ body.dark-mode .btn-darkmode i::before { content: '\f185'; } /* fa-sun */
         font-size: 0.78rem;
     }
 }
+
+
+/* Footer Payment Partner */
+.footer-payment-partner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 14px;
+    flex-wrap: wrap;
+}
+.footer-partner-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(246, 238, 230, 0.78);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.footer-partner-badge {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    padding: 5px 12px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.footer-partner-badge img {
+    height: 20px;
+    width: auto;
+    display: block;
+}
