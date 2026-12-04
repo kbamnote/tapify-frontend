@@ -1070,7 +1070,18 @@ document.addEventListener('DOMContentLoaded', function() {
     initStickyCta();
     initLiveToasts();
     initSocialBurst();
-    initNfcInteractive();
+    const nfcSection = document.getElementById('nfc-demo');
+    if (nfcSection && 'IntersectionObserver' in window) {
+        const nfcObs = new IntersectionObserver(function(entries) {
+            if (entries[0].isIntersecting) {
+                nfcObs.disconnect();
+                initNfcInteractive();
+            }
+        }, { rootMargin: '250px 0px' });
+        nfcObs.observe(nfcSection);
+    } else {
+        initNfcInteractive();
+    }
     initDemoGenerator();
     initCalculator();
     initTestimonialCarousel();
@@ -1218,6 +1229,7 @@ document.querySelectorAll('.story-video').forEach(function (video) {
     if (!hosts.length) return;
 
     hosts.forEach(function (host) {
+        function bootHost3D() {
         let renderer;
         try {
             const canvas = document.createElement('canvas');
@@ -1337,6 +1349,19 @@ document.querySelectorAll('.story-video').forEach(function (video) {
             tick();
         } catch (err) {
             if (renderer) renderer.dispose();
+        }
+        }
+
+        if ('IntersectionObserver' in window) {
+            const bootObs = new IntersectionObserver(function (entries) {
+                if (entries[0].isIntersecting) {
+                    bootObs.disconnect();
+                    bootHost3D();
+                }
+            }, { rootMargin: '250px 0px' });
+            bootObs.observe(host);
+        } else {
+            bootHost3D();
         }
     });
 })();

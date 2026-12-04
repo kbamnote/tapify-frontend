@@ -163,37 +163,116 @@ html, body {
     color: #cfe0e0;
 }
 
-/* Jump Strip */
+/* Live 3D Quick-Switch Cards Strip */
 .srv-jump-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    background: #ffffff;
-    border-radius: 20px;
-    padding: 14px;
-    margin-top: -38px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(246, 238, 230, 0.92));
+    border-radius: 24px;
+    padding: 16px;
+    margin-top: -46px;
     position: relative;
     z-index: 10;
-    box-shadow: 0 20px 60px rgba(21, 62, 63, 0.15);
-    border: 1.5px solid rgba(21, 62, 63, 0.08);
+    box-shadow: 0 24px 60px rgba(13, 40, 41, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(21, 62, 63, 0.1);
+    perspective: 1200px;
 }
 .srv-jump-bar a {
-    flex: 1;
-    min-width: 150px;
-    text-align: center;
-    padding: 11px 14px;
-    border-radius: 12px;
-    background: #f6eee6;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px 14px 13px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #ffffff, #f6eee6);
+    border: 1.5px solid rgba(21, 62, 63, 0.1);
     color: #153e3f;
-    font-weight: 700;
-    font-size: 0.85rem;
     text-decoration: none;
-    transition: all 0.25s ease;
+    box-shadow: 0 8px 20px rgba(21, 62, 63, 0.08);
+    transform-style: preserve-3d;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px));
+    transition: transform 0.2s ease-out, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    overflow: hidden;
+    animation: srvJumpFloat 5s ease-in-out infinite;
+}
+.srv-jump-bar a:nth-child(2) { animation-delay: -0.8s; }
+.srv-jump-bar a:nth-child(3) { animation-delay: -1.6s; }
+.srv-jump-bar a:nth-child(4) { animation-delay: -2.4s; }
+.srv-jump-bar a:nth-child(5) { animation-delay: -3.2s; }
+.srv-jump-bar a:nth-child(6) { animation-delay: -4.0s; }
+
+.srv-jump-bar a::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -75%;
+    width: 45%;
+    height: 200%;
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.55s ease;
+    pointer-events: none;
+}
+.srv-jump-bar a:hover::after {
+    left: 135%;
 }
 .srv-jump-bar a:hover,
 .srv-jump-bar a.active {
-    background: linear-gradient(135deg, #153e3f, #1e5557);
-    color: #f6eee6;
+    background: linear-gradient(145deg, #0d2829, #153e3f);
+    border-color: rgba(219, 168, 79, 0.65);
+    color: #ffffff;
+    box-shadow: 0 16px 34px rgba(13, 40, 41, 0.28), 0 0 18px rgba(219, 168, 79, 0.18);
+    animation-play-state: paused;
+}
+
+.srv-jump-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transform: translateZ(18px);
+}
+.srv-jump-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+}
+.srv-jump-title {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 0.88rem;
+    line-height: 1.25;
+    transform: translateZ(14px);
+}
+.srv-jump-meta {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #4d7071;
+    transform: translateZ(10px);
+}
+.srv-jump-bar a:hover .srv-jump-meta {
+    color: #ffd79a;
+}
+
+@keyframes srvJumpFloat {
+    0%, 100% { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)); }
+    50%      { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, -4px)); }
+}
+
+@media (max-width: 1120px) {
+    .srv-jump-bar { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 680px) {
+    .srv-jump-bar { grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 12px; }
+    .srv-jump-bar a { animation: none; }
 }
 
 /* Content Sections */

@@ -7,14 +7,14 @@
     <meta name="description" content="Explore all Tapify services: NFC smart cards & standees, no-code websites & link pages, WhatsApp web-stores & automation, Google Business & AI reviews, Meta ads, Lead Extractor & CRM.">
     <link rel="canonical" href="https://www.tapify.co.in/services">
     <meta name="robots" content="index, follow">
-    <link rel="icon" type="image/png" href="../images/tapify-logo-green.png">
+    <link rel="icon" type="image/png" href="/images/tapify-logo-green.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../style.css">
-    <link rel="stylesheet" href="service-pages.css">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/services/service-pages.css">
 </head>
 <body>
 
@@ -22,7 +22,7 @@
     <nav class="navbar navbar-expand-lg main-navbar fixed-top" id="mainNavbar">
         <div class="container">
             <a class="navbar-brand" href="/">
-                <img src="../images/tapify-logo-white-removebg-preview.png" alt="Tapify" class="logo-img">
+                <img src="/images/tapify-logo-white-removebg-preview.png" alt="Tapify" class="logo-img">
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="hamburger-icon"><span></span><span></span><span></span></span>
@@ -117,15 +117,57 @@
         </div>
     </section>
 
-    <!-- ===== QUICK JUMP BAR ===== -->
+    <!-- ===== LIVE 3D QUICK-SWITCH SERVICE CARDS ===== -->
     <div class="container">
         <div class="srv-jump-bar">
-            <a href="/services/nfc-cards"><i class="fas fa-wifi me-1"></i> NFC &amp; vCards</a>
-            <a href="/services/website-builder"><i class="fas fa-globe me-1"></i> Website Builder</a>
-            <a href="/services/whatsapp-store"><i class="fab fa-whatsapp me-1"></i> WhatsApp Store</a>
-            <a href="/services/google-business"><i class="fab fa-google me-1"></i> Google &amp; Reviews</a>
-            <a href="/services/ai-growth-ads"><i class="fas fa-bullhorn me-1"></i> Meta Ads &amp; AI</a>
-            <a href="/services/lead-crm"><i class="fas fa-inbox me-1"></i> Leads &amp; CRM</a>
+            <a href="/services/nfc-cards" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-gold"><i class="fas fa-wifi"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">NFC &amp; vCards</span>
+                <span class="srv-jump-meta">28+ Live Themes</span>
+            </a>
+            <a href="/services/website-builder" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-cyan"><i class="fas fa-globe"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">Website Builder</span>
+                <span class="srv-jump-meta">Sites &amp; Bookings</span>
+            </a>
+            <a href="/services/whatsapp-store" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-green"><i class="fab fa-whatsapp"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">WhatsApp Store</span>
+                <span class="srv-jump-meta">Bulk &amp; 24/7 Bot</span>
+            </a>
+            <a href="/services/google-business" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-blue"><i class="fab fa-google"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">Google &amp; Reviews</span>
+                <span class="srv-jump-meta">GMB + AI Funnel</span>
+            </a>
+            <a href="/services/ai-growth-ads" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-pink"><i class="fas fa-bullhorn"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">Meta Ads &amp; AI</span>
+                <span class="srv-jump-meta">Social + Growth</span>
+            </a>
+            <a href="/services/lead-crm" data-tilt-3d>
+                <div class="srv-jump-top">
+                    <span class="srv-jump-ico eco-icon-purple"><i class="fas fa-inbox"></i></span>
+                    <span class="srv-live-dot"></span>
+                </div>
+                <span class="srv-jump-title">Leads &amp; CRM</span>
+                <span class="srv-jump-meta">IndiaMART + Inbox</span>
+            </a>
         </div>
     </div>
 
@@ -414,21 +456,86 @@
         </div>
     </section>
 
-    <footer class="templates-footer">
+    <footer class="footer-section" id="contact">
         <div class="container">
-            <p class="mb-1"><strong>Tapify</strong> — Powered by MRPRINT WORLD PRIVATE LIMITED (Nagpur, Maharashtra)</p>
-            <p class="mb-0">
-                <a href="/">Home</a> &middot;
-                <a href="/services">Services</a> &middot;
-                <a href="/website-demos">Website Demo</a> &middot;
-                <a href="/businesses">Our Network</a> &middot;
-                <a href="/contact">Contact</a>
-            </p>
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="footer-brand">
+                        <img src="/images/tapify-logo-green.png" width="88" height="52" alt="Tapify" class="footer-logo">
+                        <p>Your Complete Digital Growth &amp; NFC Card Platform! Upgrade your business with smart NFC cards, websites, WhatsApp stores, Google Business &amp; AI growth tools.</p>
+                        <div class="social-links">
+                            <a href="https://www.facebook.com/profile.php?id=61585821500682" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                            <a href="https://www.instagram.com/tapifyofficial" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                            <a href="https://www.youtube.com/@Tapifyofficial-p7b" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                        </div>
+                        <div class="app-badges footer-badges">
+                            <a class="app-badge" href="https://play.google.com/store/apps/details?id=com.kbamnote.tapifapp" target="_blank" rel="noopener" aria-label="Get Tapify on Google Play">
+                                <img src="/images/badge-google-play.png" width="646" height="250" alt="Get it on Google Play">
+                            </a>
+                            <a class="app-badge" href="https://apps.apple.com/in/app/tapify-business-networking/id6800332640" target="_blank" rel="noopener" aria-label="Download Tapify on the App Store">
+                                <img src="/images/badge-app-store.png" width="960" height="285" alt="Download on the App Store">
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <p class="footer-col-label">Explore Tapify</p>
+                    <ul class="footer-links">
+                        <li><a href="/services">Services</a></li>
+                        <li><a href="/website-demos">Website Demo</a></li>
+                        <li><a href="/businesses">Our Network</a></li>
+                        <li><a href="/#kit-showcase">Shop NFC</a></li>
+                        <li><a href="/careers">Careers</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <p class="footer-col-label">Useful Links</p>
+                    <ul class="footer-links">
+                        <li><a href="/login">My Account</a></li>
+                        <li><a href="/#how-it-works">How NFC Works?</a></li>
+                        <li><a href="/#faq">FAQs</a></li>
+                        <li><a href="/contact">Contact Us</a></li>
+                        <li><a href="/privacy-policy">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-6">
+                    <p class="footer-col-label">Available Payment Methods</p>
+                    <div class="payment-methods">
+                        <span class="payment-badge">UPI</span>
+                        <span class="payment-badge">Visa</span>
+                        <span class="payment-badge">Mastercard</span>
+                        <span class="payment-badge">RuPay</span>
+                        <span class="payment-badge">Net Banking</span>
+                    </div>
+                    <p class="security-text">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        We care about you and the safety of your purchases!
+                    </p>
+                    <p class="security-text">
+                        <i class="fas fa-check-circle me-2"></i>
+                        All products are 100% Safe, Secure and Verified
+                    </p>
+                </div>
+            </div>
+
+            <hr class="footer-divider">
+
+            <div class="footer-bottom">
+                <div class="row mt-3 align-items-center">
+                    <div class="col-md-6">
+                        <p class="copyright">&copy; 2026 Tapify. All Rights Reserved. An Innovative Product from MRPRINT WORLD PRIVATE LIMITED.</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <a href="/terms" class="footer-policy">Terms of Service</a>
+                        <a href="/privacy-policy" class="footer-policy">Privacy Policy</a>
+                    </div>
+                </div>
+            </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-    <script src="../main.js"></script>
+    <script src="/main.js"></script>
 </body>
 </html>

@@ -105,11 +105,11 @@ img {
 }
 
 /* ===== UTILITY CLASSES ===== */
-.text-gold { color: var(--gold); }
+.text-gold { color: #8c5f12; }
 .text-teal { color: var(--teal); }
 
 .section-tag {
-    color: var(--teal-muted);
+    color: var(--teal);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 3px;
@@ -3771,7 +3771,7 @@ img {
     transition: all 0.2s ease;
 }
 .dcp-title {
-    font-size: 0.72rem; color: #7a9e9f;
+    font-size: 0.72rem; color: #3a6b6c;
     text-align: center; padding: 0 16px 12px;
     transition: all 0.2s ease;
 }
@@ -3803,9 +3803,9 @@ img {
 }
 .dcp-tapify-tag {
     text-align: center; padding: 8px 0 14px;
-    font-size: 0.6rem; color: #adc4c5;
+    font-size: 0.6rem; color: #476b6c;
 }
-.dcp-tapify-tag strong { color: #c9933a; }
+.dcp-tapify-tag strong { color: #8c5f12; }
 
 /* QR code */
 .demo-qr-wrap { text-align: center; }
@@ -3819,7 +3819,7 @@ img {
 .demo-qr-wrap #demoQR canvas,
 .demo-qr-wrap #demoQR img { display: block; border-radius: 6px; }
 .qr-label {
-    font-size: 0.78rem; color: var(--text-muted);
+    font-size: 0.78rem; color: #3a6b6c;
     margin-top: 10px; font-weight: 600;
 }
 
@@ -5138,4 +5138,81 @@ body.dark-mode .btn-darkmode i::before { content: '\f185'; } /* fa-sun */
 .srv-hero > .container {
     position: relative;
     z-index: 2;
+}
+
+
+/* ==========================================
+   FULL-CIRCLE 360° ORBITAL HUB (12 FEATURES)
+   ========================================== */
+.eco-hub-visual.eco-hub-circle {
+    height: 560px;
+    max-width: 960px;
+    margin: 0 auto 56px;
+}
+.eco-hub-circle .eco-core-ring {
+    transform-origin: 460px 270px;
+}
+.eco-orbit-cw {
+    transform-origin: 460px 270px;
+    animation: ecoSpinSlow 28s linear infinite;
+}
+.eco-orbit-ccw {
+    transform-origin: 460px 270px;
+    animation: ecoSpinSlow 20s linear infinite reverse;
+}
+
+.eco-hub-circle .eco-hub-node {
+    text-decoration: none;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+    animation: ecoCircleFloat 4.5s ease-in-out infinite;
+    z-index: 3;
+}
+.eco-hub-circle .eco-hub-node:hover {
+    border-color: #ffd79a;
+    background: rgba(21, 62, 63, 0.98);
+    box-shadow: 0 12px 28px rgba(219, 168, 79, 0.3);
+    color: #ffd79a;
+}
+
+.eco-c-0  { left: 50.0%; top:  7.0%; animation-delay: 0s; }
+.eco-c-1  { left: 71.0%; top: 18.5%; animation-delay: -0.4s; }
+.eco-c-2  { left: 83.0%; top: 33.5%; animation-delay: -0.8s; }
+.eco-c-3  { left: 86.5%; top: 50.0%; animation-delay: -1.2s; }
+.eco-c-4  { left: 83.0%; top: 66.5%; animation-delay: -1.6s; }
+.eco-c-5  { left: 71.0%; top: 81.5%; animation-delay: -2.0s; }
+.eco-c-6  { left: 50.0%; top: 93.0%; animation-delay: -2.4s; }
+.eco-c-7  { left: 29.0%; top: 81.5%; animation-delay: -2.8s; }
+.eco-c-8  { left: 17.0%; top: 66.5%; animation-delay: -3.2s; }
+.eco-c-9  { left: 13.5%; top: 50.0%; animation-delay: -3.6s; }
+.eco-c-10 { left: 17.0%; top: 33.5%; animation-delay: -4.0s; }
+.eco-c-11 { left: 29.0%; top: 18.5%; animation-delay: -4.4s; }
+
+@keyframes ecoCircleFloat {
+    0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+    50%      { transform: translate(-50%, -50%) translateY(-5px); }
+}
+
+@media (max-width: 860px) {
+    .eco-hub-visual.eco-hub-circle {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        height: auto;
+        margin-bottom: 36px;
+    }
+    .eco-hub-circle .eco-hub-svg,
+    .eco-hub-circle .eco-hub-core {
+        display: none;
+    }
+    .eco-hub-circle .eco-hub-node {
+        position: static;
+        transform: none !important;
+        animation: none !important;
+        justify-content: flex-start;
+        white-space: normal;
+        padding: 10px 12px;
+        font-size: 0.78rem;
+    }
 }

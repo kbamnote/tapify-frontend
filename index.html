@@ -36,13 +36,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- Font Awesome 6 -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    </noscript>
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css?v=2">
@@ -152,19 +156,28 @@
         </div>
     </nav>
 
+    <main id="mainContent">
     <!-- =============== HERO SECTION =============== -->
     <section class="hero-section hero-video-section" id="home">
         <video
             class="hero-video"
-            src="images/hero-tapify-compressed.mp4"
+            id="heroVideo"
+            data-src="images/hero-tapify-compressed.mp4"
             poster="images/hero-tapify-poster.jpg"
-            preload="auto"
-            fetchpriority="high"
-            autoplay
+            preload="none"
             muted
             loop
             playsinline
         ></video>
+        <script>
+        window.addEventListener('load', function() {
+            var hv = document.getElementById('heroVideo');
+            if (hv && hv.dataset.src && !hv.src) {
+                hv.src = hv.dataset.src;
+                hv.play().catch(function(){});
+            }
+        });
+        </script>
         <div class="hero-headline-band">
             <div class="container">
                 <h1 class="hero-title">One Tap to Share. One Platform to Grow Your Business.</h1>
@@ -209,7 +222,7 @@
                         <div class="nfc-i3d-card-scene" id="nfcCardScene">
                             <div class="nfc-i3d-card" id="nfcI3dCard">
                                 <div class="nfc-shine" id="nfcShine"></div>
-                                <img src="images/tapify_card.jpeg" width="1024" height="1600" alt="Tapify NFC Smart Business Card" class="nfc-i3d-card-img">
+                                <img src="images/tapify_card.jpeg" width="1024" height="1600" alt="Tapify NFC Smart Business Card" class="nfc-i3d-card-img" loading="lazy" decoding="async">
                             </div>
                             <div class="nfc-i3d-card-shadow" id="nfcCardShadow"></div>
                         </div>
@@ -347,41 +360,67 @@
                 </p>
             </div>
 
-            <!-- Animated SVG Ecosystem Hub Graphic -->
-            <div class="eco-hub-visual" aria-hidden="true">
-                <svg class="eco-hub-svg" viewBox="0 0 920 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Animated Full-Circle 360° SVG Ecosystem Hub Graphic (All 12 Features) -->
+            <div class="eco-hub-visual eco-hub-circle" aria-label="Tapify Complete Feature Ecosystem">
+                <svg class="eco-hub-svg" viewBox="0 0 920 540" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <defs>
                         <linearGradient id="ecoLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#dba84f" stop-opacity="0.15"/>
+                            <stop offset="0%" stop-color="#dba84f" stop-opacity="0.2"/>
                             <stop offset="50%" stop-color="#dba84f" stop-opacity="0.95"/>
-                            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.7"/>
+                            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.8"/>
                         </linearGradient>
                         <radialGradient id="ecoCenterGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="#dba84f" stop-opacity="0.45"/>
+                            <stop offset="0%" stop-color="#dba84f" stop-opacity="0.5"/>
                             <stop offset="100%" stop-color="#dba84f" stop-opacity="0"/>
                         </radialGradient>
                     </defs>
 
-                    <!-- Left 3 curved connectors -->
-                    <path class="eco-circuit-base" d="M 110 42 C 250 42, 310 100, 420 100"/>
-                    <path class="eco-circuit-pulse" d="M 110 42 C 250 42, 310 100, 420 100"/>
-                    <path class="eco-circuit-base" d="M 85 100 C 220 100, 300 100, 420 100"/>
-                    <path class="eco-circuit-pulse eco-delay-1" d="M 85 100 C 220 100, 300 100, 420 100"/>
-                    <path class="eco-circuit-base" d="M 110 158 C 250 158, 310 100, 420 100"/>
-                    <path class="eco-circuit-pulse eco-delay-2" d="M 110 158 C 250 158, 310 100, 420 100"/>
+                    <!-- Outer Orbit Ellipse & Rotating Concentric Circles -->
+                    <ellipse cx="460" cy="270" rx="325" ry="210" stroke="rgba(255,255,255,0.08)" stroke-width="1.2" stroke-dasharray="6 8"/>
+                    <circle class="eco-orbit-cw" cx="460" cy="270" r="190" stroke="#22d3ee" stroke-opacity="0.24" stroke-width="1.4" stroke-dasharray="10 12"/>
+                    <circle class="eco-orbit-ccw" cx="460" cy="270" r="138" stroke="#dba84f" stroke-opacity="0.34" stroke-width="1.5" stroke-dasharray="6 8"/>
 
-                    <!-- Right 3 curved connectors -->
-                    <path class="eco-circuit-base" d="M 810 42 C 670 42, 610 100, 500 100"/>
-                    <path class="eco-circuit-pulse eco-delay-1" d="M 810 42 C 670 42, 610 100, 500 100"/>
-                    <path class="eco-circuit-base" d="M 835 100 C 700 100, 620 100, 500 100"/>
-                    <path class="eco-circuit-pulse eco-delay-2" d="M 835 100 C 700 100, 620 100, 500 100"/>
-                    <path class="eco-circuit-base" d="M 810 158 C 670 158, 610 100, 500 100"/>
-                    <path class="eco-circuit-pulse" d="M 810 158 C 670 158, 610 100, 500 100"/>
+                    <!-- 12 Radial Circuit Lines + Animated Pulses -->
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="460" y2="60"/>
+                    <line class="eco-circuit-pulse" x1="460" y1="270" x2="460" y2="60"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="622" y2="88"/>
+                    <line class="eco-circuit-pulse eco-delay-1" x1="460" y1="270" x2="622" y2="88"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="742" y2="165"/>
+                    <line class="eco-circuit-pulse eco-delay-2" x1="460" y1="270" x2="742" y2="165"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="785" y2="270"/>
+                    <line class="eco-circuit-pulse" x1="460" y1="270" x2="785" y2="270"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="742" y2="375"/>
+                    <line class="eco-circuit-pulse eco-delay-1" x1="460" y1="270" x2="742" y2="375"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="622" y2="452"/>
+                    <line class="eco-circuit-pulse eco-delay-2" x1="460" y1="270" x2="622" y2="452"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="460" y2="480"/>
+                    <line class="eco-circuit-pulse" x1="460" y1="270" x2="460" y2="480"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="298" y2="452"/>
+                    <line class="eco-circuit-pulse eco-delay-1" x1="460" y1="270" x2="298" y2="452"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="178" y2="375"/>
+                    <line class="eco-circuit-pulse eco-delay-2" x1="460" y1="270" x2="178" y2="375"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="135" y2="270"/>
+                    <line class="eco-circuit-pulse" x1="460" y1="270" x2="135" y2="270"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="178" y2="165"/>
+                    <line class="eco-circuit-pulse eco-delay-1" x1="460" y1="270" x2="178" y2="165"/>
+
+                    <line class="eco-circuit-base" x1="460" y1="270" x2="298" y2="88"/>
+                    <line class="eco-circuit-pulse eco-delay-2" x1="460" y1="270" x2="298" y2="88"/>
 
                     <!-- Center Core Glow & Rings -->
-                    <circle cx="460" cy="100" r="68" fill="url(#ecoCenterGlow)"/>
-                    <circle class="eco-core-ring" cx="460" cy="100" r="48" stroke="#dba84f" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="6 6"/>
-                    <circle cx="460" cy="100" r="36" fill="#0d2829" stroke="#dba84f" stroke-width="2"/>
+                    <circle cx="460" cy="270" r="88" fill="url(#ecoCenterGlow)"/>
+                    <circle class="eco-core-ring" cx="460" cy="270" r="60" stroke="#dba84f" stroke-opacity="0.48" stroke-width="1.6" stroke-dasharray="6 6"/>
+                    <circle cx="460" cy="270" r="44" fill="#0d2829" stroke="#dba84f" stroke-width="2.2"/>
                 </svg>
 
                 <div class="eco-hub-core">
@@ -389,12 +428,19 @@
                     <small>One OS</small>
                 </div>
 
-                <div class="eco-hub-node eco-node-tl"><i class="fas fa-wifi"></i><span>NFC Cards</span></div>
-                <div class="eco-hub-node eco-node-ml"><i class="fas fa-globe"></i><span>Websites</span></div>
-                <div class="eco-hub-node eco-node-bl"><i class="fab fa-whatsapp"></i><span>WhatsApp Store</span></div>
-                <div class="eco-hub-node eco-node-tr"><i class="fab fa-google"></i><span>GMB &amp; Reviews</span></div>
-                <div class="eco-hub-node eco-node-mr"><i class="fas fa-bullhorn"></i><span>Meta Ads &amp; AI</span></div>
-                <div class="eco-hub-node eco-node-br"><i class="fas fa-inbox"></i><span>Leads &amp; CRM</span></div>
+                <!-- All 12 Features Arranged in Full 360° Circle -->
+                <a href="/services/nfc-cards" class="eco-hub-node eco-c-0"><i class="fas fa-id-card"></i><span>NFC Cards &amp; vCards</span></a>
+                <a href="/services/nfc-cards" class="eco-hub-node eco-c-1"><i class="fas fa-qrcode"></i><span>Standees &amp; QR</span></a>
+                <a href="/services/website-builder" class="eco-hub-node eco-c-2"><i class="fas fa-globe"></i><span>Website Builder</span></a>
+                <a href="/services/website-builder" class="eco-hub-node eco-c-3"><i class="fas fa-link"></i><span>Link Pages &amp; Designs</span></a>
+                <a href="/services/whatsapp-store" class="eco-hub-node eco-c-4"><i class="fas fa-store"></i><span>WhatsApp Store</span></a>
+                <a href="/services/whatsapp-store" class="eco-hub-node eco-c-5"><i class="fab fa-whatsapp"></i><span>Bulk WhatsApp &amp; Bot</span></a>
+                <a href="/services/google-business" class="eco-hub-node eco-c-6"><i class="fab fa-google"></i><span>Google Business (GMB)</span></a>
+                <a href="/services/google-business" class="eco-hub-node eco-c-7"><i class="fas fa-star"></i><span>AI Review Funnel</span></a>
+                <a href="/services/ai-growth-ads" class="eco-hub-node eco-c-8"><i class="fas fa-share-nodes"></i><span>Social Media Handling</span></a>
+                <a href="/services/ai-growth-ads" class="eco-hub-node eco-c-9"><i class="fas fa-bullhorn"></i><span>Meta Ads &amp; AI Growth</span></a>
+                <a href="/services/lead-crm" class="eco-hub-node eco-c-10"><i class="fas fa-magnifying-glass-location"></i><span>Lead Extractor &amp; B2B</span></a>
+                <a href="/services/lead-crm" class="eco-hub-node eco-c-11"><i class="fas fa-inbox"></i><span>Unified CRM &amp; Pay</span></a>
             </div>
 
             <!-- 3D Interactive Service Pillars Grid -->
@@ -644,7 +690,7 @@
                         <div class="sb-card-inner">
                             <!-- Front -->
                             <div class="sb-card-face sb-card-front">
-                                <img src="images/tapify_card.jpeg" width="1024" height="1600" alt="Tapify NFC Smart Business Card" class="sb-card-img">
+                                <img src="images/tapify_card.jpeg" width="1024" height="1600" alt="Tapify NFC Smart Business Card" class="sb-card-img" loading="lazy" decoding="async">
                             </div>
                             <!-- Back -->
                             <div class="sb-card-face sb-card-back">
@@ -759,53 +805,53 @@
         </div>
         <div class="logo-slider">
             <div class="logo-track">
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.30.59 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.30.59 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
                 <!-- Duplicated for infinite scroll -->
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.30.59 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" /></div>
-                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM.jpeg" width="200" height="200" alt="Trusted Customer" /></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.10 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.11 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.12 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.13 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.14 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.15 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.21.16 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.30.59 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.00 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (1).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM (2).jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
+                <div class="logo-item"><img src="images/WhatsApp Image 2026-06-01 at 6.31.01 PM.jpeg" width="200" height="200" alt="Trusted Customer" / loading="lazy" decoding="async"></div>
             </div>
         </div>
     </section>
@@ -945,9 +991,9 @@
                                 <div class="dcp-info" id="dcpPhone"><i class="fas fa-phone"></i> +91 00000 00000</div>
                                 <div class="dcp-info" id="dcpEmail"><i class="fas fa-envelope"></i> your@email.com</div>
                                 <div class="dcp-actions">
-                                    <button><i class="fab fa-whatsapp"></i></button>
-                                    <button><i class="fas fa-phone"></i></button>
-                                    <button><i class="fas fa-share-alt"></i></button>
+                                    <button type="button" aria-label="Message on WhatsApp"><i class="fab fa-whatsapp"></i></button>
+                                    <button type="button" aria-label="Call"><i class="fas fa-phone"></i></button>
+                                    <button type="button" aria-label="Share card"><i class="fas fa-share-alt"></i></button>
                                 </div>
                                 <div class="dcp-tapify-tag">Powered by <strong>Tapify</strong></div>
                             </div>
@@ -972,7 +1018,7 @@
                 <!-- LEFT: Product Image -->
                 <div class="kit-img-col">
                     <div class="kit-img-wrap">
-                        <img src="images/TAPIFY KIT.jpeg" width="1122" height="1402" alt="Tapify NFC Kit" class="kit-img">
+                        <img src="images/TAPIFY KIT.jpeg" width="1122" height="1402" alt="Tapify NFC Kit" class="kit-img" loading="lazy" decoding="async">
                         <div class="kit-img-glow"></div>
                         <div class="kit-float top-l">
                             <i class="fas fa-wifi"></i> NFC Ready
@@ -1400,15 +1446,16 @@
                 <div class="app-badges">
                     <a class="app-badge" href="https://play.google.com/store/apps/details?id=com.kbamnote.tapifapp"
                        target="_blank" rel="noopener" aria-label="Get Tapify on Google Play">
-                        <img src="images/badge-google-play.png" width="646" height="250" alt="Get it on Google Play">
+                        <img src="images/badge-google-play.png" width="646" height="250" alt="Get it on Google Play" loading="lazy" decoding="async">
                     </a>
                     <a class="app-badge" href="https://apps.apple.com/in/app/tapify-business-networking/id6800332640" target="_blank" rel="noopener" aria-label="Download Tapify on the App Store">
-                                <img src="images/badge-app-store.png" width="960" height="285" alt="Download on the App Store">
+                                <img src="images/badge-app-store.png" width="960" height="285" alt="Download on the App Store" loading="lazy" decoding="async">
                             </a>
                 </div>
             </div>
         </div>
     </section>
+    </main>
 
     <!-- =============== FOOTER =============== -->
     <footer class="footer-section" id="contact">
@@ -1416,7 +1463,7 @@
             <div class="row g-4">
                 <div class="col-lg-4 col-md-6">
                     <div class="footer-brand">
-                        <img src="images/tapify-logo-green.png" width="88" height="52" alt="Tapify" class="footer-logo">
+                        <img src="images/tapify-logo-green.png" width="88" height="52" alt="Tapify" class="footer-logo" loading="lazy" decoding="async">
                         <p>Your Smart NFC Card Solution! Upgrade your networking game with modern, tap-to-share NFC business cards. Future of professional networking is here.</p>
                         <div class="social-links">
                             <a href="https://www.facebook.com/profile.php?id=61585821500682" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
@@ -1425,10 +1472,10 @@
                         </div>
                         <div class="app-badges footer-badges">
                             <a class="app-badge" href="https://play.google.com/store/apps/details?id=com.kbamnote.tapifapp" target="_blank" rel="noopener" aria-label="Get Tapify on Google Play">
-                                <img src="images/badge-google-play.png" width="646" height="250" alt="Get it on Google Play">
+                                <img src="images/badge-google-play.png" width="646" height="250" alt="Get it on Google Play" loading="lazy" decoding="async">
                             </a>
                             <a class="app-badge" href="https://apps.apple.com/in/app/tapify-business-networking/id6800332640" target="_blank" rel="noopener" aria-label="Download Tapify on the App Store">
-                                <img src="images/badge-app-store.png" width="960" height="285" alt="Download on the App Store">
+                                <img src="images/badge-app-store.png" width="960" height="285" alt="Download on the App Store" loading="lazy" decoding="async">
                             </a>
                         </div>
                     </div>
@@ -1436,7 +1483,7 @@
                 <div class="col-lg-2 col-md-6">
                     <p class="footer-col-label">Explore Tapify</p>
                     <ul class="footer-links">
-                        <li><a href="/features">Features</a></li>
+                        <li><a href="/services">Services</a></li>
                         <li><a href="/website-demos">Website Demo</a></li>
                         <li><a href="/businesses">Our Network</a></li>
                         <li><a href="#kit-showcase">Shop NFC</a></li>
@@ -1491,7 +1538,7 @@
     </footer>
 
     <!-- =============== STICKY CTA BUTTON =============== -->
-    <button class="sticky-cta" id="stickyCta" onclick="openLeadModal('sticky_cta')">
+    <button type="button" class="sticky-cta" id="stickyCta" aria-label="Get your Tapify card" onclick="openLeadModal('sticky_cta')">
         <i class="fas fa-bolt"></i>
         <span>Get Your Card</span>
     </button>
@@ -1590,15 +1637,13 @@
     </div>
 
     <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
     <!-- Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js" defer></script>
     <!-- QRCode.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
     <!-- Custom JS -->
-    <script src="main.js"></script>
+    <script src="main.js" defer></script>
     <script src="webinar-popup.js" defer></script>
 </body>
 </html>
