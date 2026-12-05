@@ -62,7 +62,7 @@
     --shadow-lg:   0 12px 48px rgba(21, 62, 63, 0.18);
     --shadow-xl:   0 24px 80px rgba(21, 62, 63, 0.22);
 
-    --transition:  all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition:  all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     --radius-sm:   8px;
     --radius-md:   16px;
     --radius-lg:   24px;
@@ -414,7 +414,7 @@ img {
     line-height: 1.1;
     margin-bottom: 22px;
     letter-spacing: -1.5px;
-    animation: fade-in-up 0.8s ease 0.1s both;
+    animation: fade-in-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
 .hero-title .text-gold {
@@ -445,7 +445,7 @@ img {
     max-width: 500px;
     line-height: 1.75;
     font-weight: 400;
-    animation: fade-in-up 0.8s ease 0.2s both;
+    animation: fade-in-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .hero-cta {
@@ -453,7 +453,7 @@ img {
     gap: 14px;
     margin-bottom: 55px;
     flex-wrap: wrap;
-    animation: fade-in-up 0.8s ease 0.3s both;
+    animation: fade-in-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
 .btn-primary-cta {
@@ -518,7 +518,7 @@ img {
     display: flex;
     gap: 45px;
     flex-wrap: wrap;
-    animation: fade-in-up 0.8s ease 0.4s both;
+    animation: fade-in-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
 
 .stat-item {
@@ -559,7 +559,7 @@ img {
     display: flex;
     justify-content: center;
     align-items: center;
-    animation: fade-in-up 0.9s ease 0.2s both;
+    animation: fade-in-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .phone-card-mockup {
@@ -5196,8 +5196,12 @@ body.dark-mode .btn-darkmode i::before { content: '\f185'; } /* fa-sun */
 /* Scroll Reveal Animations */
 .reveal-ready {
     opacity: 0;
-    transform: translateY(26px) scale(0.98);
-    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(16px) scale(0.985);
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+.reveal-ready.reveal-in {
+    will-change: auto;
 }
 .reveal-ready.reveal-in {
     opacity: 1;
@@ -5386,4 +5390,11 @@ body.dark-mode .btn-darkmode i::before { content: '\f185'; } /* fa-sun */
     height: 20px;
     width: auto;
     display: block;
+}
+
+
+/* Off-screen rendering optimization */
+.faq-section, .app-badges-section, .footer-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 500px;
 }

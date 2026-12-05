@@ -2,16 +2,6 @@
    TAPIFY - Main JavaScript
    ========================================== */
 
-// ===== NAVBAR SCROLL EFFECT =====
-window.addEventListener('scroll', function() {
-    const navbar = document.getElementById('mainNavbar');
-    if (window.scrollY > 50) {
-        navbar.classList.add('scrolled');
-    } else {
-        navbar.classList.remove('scrolled');
-    }
-});
-
 // ===== SMOOTH SCROLL FOR ANCHOR LINKS =====
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
@@ -30,26 +20,37 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     });
 });
 
-// ===== ACTIVE NAV LINK ON SCROLL =====
-const sections = document.querySelectorAll('section[id]');
-const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
+// ===== NAVBAR & ACTIVE LINK ON SCROLL (RAF-THROTTLED) =====
+(function initScrollSpy() {
+    const navbar = document.getElementById('mainNavbar');
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.navbar-nav .nav-link');
+    let ticking = false;
 
-window.addEventListener('scroll', function() {
-    let current = '';
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop - 150;
-        if (pageYOffset >= sectionTop) {
-            current = section.getAttribute('id');
-        }
-    });
+    function onScroll() {
+        ticking = false;
+        const y = window.scrollY;
+        if (navbar) navbar.classList.toggle('scrolled', y > 50);
 
-    navLinks.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href') === '#' + current) {
-            link.classList.add('active');
+        let current = '';
+        for (let i = 0; i < sections.length; i++) {
+            if (y >= sections[i].offsetTop - 150) {
+                current = sections[i].getAttribute('id');
+            }
         }
-    });
-});
+        for (let i = 0; i < navLinks.length; i++) {
+            const link = navLinks[i];
+            link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+        }
+    }
+
+    window.addEventListener('scroll', function() {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(onScroll);
+        }
+    }, { passive: true });
+})();
 
 // ===== FLOATING VIDEO WIDGET =====
 function closeVideoWidget() {
@@ -862,62 +863,79 @@ function initNfcTapDemo() {
     setTimeout(runSequence, 1000);
 }
 
-// Animated dot-grid canvas background for NFC section
+// Animated dot-grid canvas background for NFC section (pauses offscreen)
 function initNfcBgCanvas() {
     const canvas = document.getElementById('nfcBgCanvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    let isVisible = true;
+    let rafId = null;
 
     function resize() {
         canvas.width  = canvas.offsetWidth;
         canvas.height = canvas.offsetHeight;
     }
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
     const dots = [];
-    const COUNT = 80;
+    const COUNT = 48;
     for (let i = 0; i < COUNT; i++) {
         dots.push({
             x: Math.random(), y: Math.random(),
-            vx: (Math.random() - 0.5) * 0.0003,
-            vy: (Math.random() - 0.5) * 0.0003,
+            vx: (Math.random() - 0.5) * 0.00035,
+            vy: (Math.random() - 0.5) * 0.00035,
             r: Math.random() * 1.5 + 0.5,
         });
     }
 
     function draw() {
+        rafId = null;
+        if (!isVisible || document.hidden) return;
         const W = canvas.width, H = canvas.height;
         ctx.clearRect(0, 0, W, H);
 
-        dots.forEach(d => {
+        for (let i = 0; i < dots.length; i++) {
+            const d = dots[i];
             d.x += d.vx; d.y += d.vy;
             if (d.x < 0) d.x = 1; if (d.x > 1) d.x = 0;
             if (d.y < 0) d.y = 1; if (d.y > 1) d.y = 0;
 
-            // Connect nearby dots
-            dots.forEach(d2 => {
+            for (let j = i + 1; j < dots.length; j++) {
+                const d2 = dots[j];
                 const dx = (d.x - d2.x) * W, dy = (d.y - d2.y) * H;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                if (dist < 100) {
-                    ctx.strokeStyle = `rgba(0,229,255,${0.15 * (1 - dist/100)})`;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < 10000) {
+                    const dist = Math.sqrt(distSq);
+                    ctx.strokeStyle = `rgba(0,229,255,${0.15 * (1 - dist / 100)})`;
                     ctx.lineWidth = 0.5;
                     ctx.beginPath();
-                    ctx.moveTo(d.x*W, d.y*H);
-                    ctx.lineTo(d2.x*W, d2.y*H);
+                    ctx.moveTo(d.x * W, d.y * H);
+                    ctx.lineTo(d2.x * W, d2.y * H);
                     ctx.stroke();
                 }
-            });
+            }
 
             ctx.fillStyle = 'rgba(0,229,255,0.5)';
             ctx.beginPath();
-            ctx.arc(d.x*W, d.y*H, d.r, 0, Math.PI*2);
+            ctx.arc(d.x * W, d.y * H, d.r, 0, Math.PI * 2);
             ctx.fill();
-        });
+        }
 
-        requestAnimationFrame(draw);
+        rafId = requestAnimationFrame(draw);
     }
-    draw();
+
+    if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(function(entries) {
+            isVisible = entries[0].isIntersecting;
+            if (isVisible && !rafId) rafId = requestAnimationFrame(draw);
+        }, { threshold: 0.01 });
+        obs.observe(canvas.parentElement || canvas);
+    }
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && isVisible && !rafId) rafId = requestAnimationFrame(draw);
+    });
+    rafId = requestAnimationFrame(draw);
 }
 
 // ===== TESTIMONIAL CONTINUOUS MARQUEE =====
@@ -1201,7 +1219,7 @@ document.querySelectorAll('.story-video').forEach(function (video) {
     targets.forEach(function (el, idx) {
         el.classList.add('reveal-ready');
         if (el.classList.contains('eco-3d-card') || el.classList.contains('feature-card') || el.classList.contains('how-step')) {
-            el.style.transitionDelay = ((idx % 3) * 85) + 'ms';
+            el.style.transitionDelay = ((idx % 3) * 40) + 'ms';
         }
     });
 
@@ -1212,7 +1230,7 @@ document.querySelectorAll('.story-video').forEach(function (video) {
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.04, rootMargin: '0px 0px 40px 0px' });
 
     targets.forEach(function (el) {
         observer.observe(el);
