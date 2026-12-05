@@ -206,6 +206,43 @@
         return j.data || {};
     }
 
+    /* ── picking a photo ───────────────────────────────────────────────────
+       Google never receives bytes from this page. It fetches the image from a
+       public URL itself, for posts and for the photo gallery alike — which is
+       why both forms used to ask for a link and left anyone without somewhere
+       to host one stuck. The file goes to Cloudinary first, through the upload
+       the composer already uses, and Google is handed that link.
+
+       PHOTOS ONLY, AND NOT BY OVERSIGHT. Google's v4 media reference says of
+       this version that only photos are supported, and the write paths here
+       send mediaFormat PHOTO. A video picked here would be uploaded, sent, and
+       refused by Google with a message nobody could act on, so it is turned
+       away in the file dialog and again below for anything that slips past. */
+    const MEDIA_API = API + '/api/social/media.php';
+    const MAX_UPLOAD_MB = 10;
+
+    async function uploadMedia(file) {
+        if (!file) throw new Error('No file chosen.');
+        const kind = String(file.type || '').toLowerCase();
+        if (kind.indexOf('video/') === 0) {
+            throw new Error('Google does not accept video here — add videos in the Google Business Profile app.');
+        }
+        if (kind.indexOf('image/') !== 0) throw new Error('Choose an image file.');
+        if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+            throw new Error('That image is over ' + MAX_UPLOAD_MB + 'MB. Please pick a smaller one.');
+        }
+        const fd = new FormData();
+        fd.append('file', file);
+        // Not an api() call: this one is multipart, and it is the shared media
+        // upload rather than a Google endpoint.
+        const r = await fetch(MEDIA_API, { method: 'POST', credentials: 'include', body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (!j.success) throw new Error(j.message || 'Upload failed. Please try again.');
+        const url = (j.data && j.data.url) || '';
+        if (!url) throw new Error('Upload failed. Please try again.');
+        return url;
+    }
+
     const TABS = [
         ['score',      'Score'],
         ['suggestions','AI suggestions'],
@@ -503,7 +540,14 @@
             p.innerHTML = `
               <div class="card">
                 <h3>Add a photo</h3>
-                <label class="lbl">Image link</label>
+                <input type="file" id="phFile" accept="image/*" hidden onchange="choosePhoto(this)">
+                <div class="row" style="align-items:center;gap:10px">
+                  <button class="btn btn-ghost btn-sm" type="button"
+                          onclick="document.getElementById('phFile').click()">Choose a photo</button>
+                  <span class="muted" id="phPick">or paste a link below</span>
+                </div>
+                <div id="phPrev"></div>
+                <label class="lbl" style="margin-top:12px">Image link</label>
                 <input class="inp" id="phUrl" placeholder="https://…/photo.jpg">
                 <label class="lbl">Where it goes</label>
                 <select class="sel" id="phCat">
@@ -514,7 +558,8 @@
                   <span class="muted" id="phMsg"></span>
                 </div>
                 <p class="muted" style="margin-top:10px">Google downloads the image from this link,
-                   so it has to be a public URL — not a file on your computer.</p>
+                   so it has to be a public URL. Choosing a photo above puts it online for you
+                   and fills the link in. Videos have to be added in the Google Business Profile app.</p>
               </div>
               <div class="card">
                 <h3>On your listing (${esc(mediaCount(d))})</h3>
@@ -555,6 +600,27 @@
         const bits = [p + (p === 1 ? ' photo' : ' photos')];
         if (v) bits.push(v + (v === 1 ? ' video' : ' videos'));
         return bits.join(', ');
+    }
+
+    async function choosePhoto(input) {
+        const file = input.files && input.files[0];
+        input.value = '';
+        if (!file) return;
+        const note = document.getElementById('phPick');
+        note.textContent = 'Uploading…';
+        try {
+            const url = await uploadMedia(file);
+            // Filled into the same field a pasted link uses, so there is one
+            // path from here on and addPhoto needs to know nothing about files.
+            document.getElementById('phUrl').value = url;
+            note.textContent = 'Ready to add.';
+            document.getElementById('phPrev').innerHTML =
+                '<img src="' + esc(url) + '" alt="" style="width:76px;height:76px;object-fit:cover;'
+              + 'border-radius:10px;border:1px solid #e5e7eb;margin-top:10px">';
+        } catch (e) {
+            note.textContent = 'or paste a link below';
+            alert(e.message);
+        }
     }
 
     async function addPhoto() {
@@ -847,7 +913,15 @@
                   </select>
                   <input class="inp grow" id="poUrl" placeholder="Link for the button">
                 </div>
-                <div style="margin-top:14px"><button class="btn" onclick="addPost()">Publish to Google</button></div>
+                <label class="lbl">Photo (optional)</label>
+                <input type="file" id="poFile" accept="image/*" hidden onchange="choosePostPhoto(this)">
+                <div class="row" style="align-items:center;gap:10px">
+                  <button class="btn btn-ghost btn-sm" type="button"
+                          onclick="document.getElementById('poFile').click()">Choose a photo</button>
+                  <span class="muted" id="poPhotoMsg">A post with a picture gets looked at more. Google does not take video here.</span>
+                </div>
+                <div id="poPhotoPrev"></div>
+                <div style="margin-top:14px"><button class="btn" id="poBtn" onclick="addPost()">Publish to Google</button></div>
               </div>
               <div class="card">
                 <h3>Published posts (${esc(d.total || 0)})</h3>
@@ -906,17 +980,54 @@
         return s.charAt(0).toUpperCase() + s.slice(1);
     }
 
+    /* Uploaded as soon as it is picked, not on publish, so the wait happens
+       while the owner is still writing and a failed upload is reported before
+       they have committed to posting. Cleared whenever the tab re-renders. */
+    let poPhotoUrl = '';
+
+    async function choosePostPhoto(input) {
+        const file = input.files && input.files[0];
+        input.value = '';                       // so re-picking the same file fires again
+        if (!file) return;
+        const msg = document.getElementById('poPhotoMsg');
+        msg.textContent = 'Uploading…';
+        try {
+            poPhotoUrl = await uploadMedia(file);
+            msg.textContent = '';
+            document.getElementById('poPhotoPrev').innerHTML =
+                '<div class="row" style="align-items:center;gap:10px;margin-top:10px">'
+              + '<img src="' + esc(poPhotoUrl) + '" alt="" style="width:76px;height:76px;object-fit:cover;'
+              + 'border-radius:10px;border:1px solid #e5e7eb">'
+              + '<button class="btn btn-ghost btn-sm" type="button" onclick="clearPostPhoto()">Remove</button></div>';
+        } catch (e) {
+            poPhotoUrl = '';
+            msg.textContent = '';
+            alert(e.message);
+        }
+    }
+
+    function clearPostPhoto() {
+        poPhotoUrl = '';
+        document.getElementById('poPhotoPrev').innerHTML = '';
+        document.getElementById('poPhotoMsg').textContent =
+            'A post with a picture gets looked at more. Google does not take video here.';
+    }
+
     async function addPost() {
         const summary = (document.getElementById('poBody').value || '').trim();
         if (!summary) { alert('Write something first.'); return; }
         const action = document.getElementById('poAction').value;
         const url = (document.getElementById('poUrl').value || '').trim();
         if (action && !url) { alert('A button needs a link.'); return; }
+        const btn = document.getElementById('poBtn');
+        btn.disabled = true;
         try {
             await api('posts.php', { method: 'POST', body: JSON.stringify({
-                summary, action: action || undefined, action_url: url || undefined }) });
+                summary, action: action || undefined, action_url: url || undefined,
+                image_url: poPhotoUrl || undefined }) });
+            poPhotoUrl = '';
             openTab('posts');
-        } catch (e) { alert(e.message); }
+        } catch (e) { alert(e.message); btn.disabled = false; }
     }
 
     function schedRow(r) {
