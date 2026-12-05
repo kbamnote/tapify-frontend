@@ -471,6 +471,7 @@ img {
     letter-spacing: 0.3px;
     position: relative;
     overflow: hidden;
+    isolation: isolate;
 }
 
 .btn-primary-cta::before {
@@ -480,6 +481,7 @@ img {
     background: linear-gradient(135deg, var(--gold-light), var(--gold));
     opacity: 0;
     transition: var(--transition);
+    z-index: -1;
 }
 
 .btn-primary-cta:hover {
@@ -1771,7 +1773,13 @@ img {
 .app-badge[href] { transition: transform .18s ease; }
 
 .app-badges .app-badge img { height: 52px; }
-.app-badges .app-badge:first-child img { height: 64px; }   /* Play: padded artwork */
+.app-badges .app-badge:first-child img {
+    /* Play PNG (646x250) has 41px transparent padding on all sides (visible 564x168).
+       Scale to 77.4px with -12.7px margin so its visible pill is 52x174.6px,
+       matching the trimmed App Store badge (52x175.2px). */
+    height: 77.4px;
+    margin: -12.7px;
+}
 
 /* A badge that is not yet a link. Dimmed so it does not look broken when
    tapping it does nothing. */
@@ -1792,7 +1800,10 @@ img {
 /* ── the small pair in the footer ── */
 .footer-badges { margin-top: 20px; }
 .footer-badges .app-badge img { height: 34px; }
-.footer-badges .app-badge:first-child img { height: 42px; }
+.footer-badges .app-badge:first-child img {
+    height: 50.6px;
+    margin: -8.3px;
+}
 .footer-badges .app-badge.is-soon em { bottom: -13px; right: 4px; font-size: 0.58rem; }
 
 @media (max-width: 768px) {
@@ -4186,13 +4197,14 @@ img {
     cursor: pointer; display: flex; align-items: center;
     justify-content: center; gap: 10px;
     transition: var(--transition); letter-spacing: 0.3px;
-    position: relative; overflow: hidden;
+    position: relative; overflow: hidden; isolation: isolate;
 }
 .lead-submit-btn::before {
     content: '';
     position: absolute; inset: 0;
     background: linear-gradient(135deg, var(--gold), var(--gold-light));
     opacity: 0; transition: opacity 0.3s ease;
+    z-index: -1;
 }
 .lead-submit-btn:hover::before { opacity: 1; }
 .lead-submit-btn:hover { color: var(--teal-dark); transform: translateY(-2px); box-shadow: 0 12px 32px rgba(201,147,58,0.4); }
@@ -5050,6 +5062,7 @@ body.dark-mode .btn-darkmode i::before { content: '\f185'; } /* fa-sun */
     transform: skewX(-22deg);
     animation: ctaShimmer 4.5s ease-in-out infinite;
     pointer-events: none;
+    z-index: -1;
 }
 
 /* Scroll Reveal Animations */
