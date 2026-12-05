@@ -1246,11 +1246,21 @@
     <!-- =============== FAQ =============== -->
     <section class="faq-section" id="faq">
         <div class="container">
-            <p class="section-tag">FAQ</p>
-            <h2 class="section-heading text-center">Frequently Asked Questions</h2>
-            <p class="section-subheading text-center">Got questions? We've got answers</p>
-
-            <div class="accordion mt-5" id="faqAccordion">
+            <div class="faq-layout">
+                <div class="faq-sidebar">
+                    <p class="section-tag">FAQ</p>
+                    <h2 class="section-heading">Frequently Asked Questions</h2>
+                    <p class="faq-lead">Everything you need to know about Tapify NFC cards, websites, Google reviews, and partnerships.</p>
+                    <div class="faq-support-card">
+                        <span class="faq-support-title">Still have questions?</span>
+                        <p>Our team will walk you through how Tapify works for your business.</p>
+                        <button type="button" class="btn btn-primary-cta faq-contact-btn" onclick="openLeadModal('faq_cta')">
+                            <i class="fas fa-comments"></i> Ask Our Team
+                        </button>
+                    </div>
+                </div>
+                <div class="faq-main">
+                    <div class="accordion" id="faqAccordion">
                 <div class="accordion-item">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
@@ -1329,7 +1339,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq7">
                             Can I run ads and social posts from Tapify?
@@ -1342,7 +1352,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq8">
                             I received my card — how do I set it up?
@@ -1355,7 +1365,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq9">
                             What is the card made of?
@@ -1368,7 +1378,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq10">
                             What if I lose my card?
@@ -1381,7 +1391,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq11">
                             Do you make custom designed cards?
@@ -1394,7 +1404,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq12">
                             Is Tapify hiring?
@@ -1407,7 +1417,7 @@
                     </div>
                 </div>
 
-                <div class="accordion-item">
+                <div class="accordion-item faq-extra">
                     <h3 class="accordion-header">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq13">
                             Can I become a Tapify channel partner?
@@ -1417,6 +1427,13 @@
                         <div class="accordion-body">
                             Yes. If you already sell to local businesses — printing, IT, marketing, insurance, mobile retail — Tapify is something your existing customers need. You sell and service in your city while we handle the product, the platform and the support. Apply through the Channel Partners tab on the Careers page.
                         </div>
+                    </div>
+                </div>
+                    </div>
+                    <div class="faq-toggle-wrap">
+                        <button type="button" class="faq-show-more-btn" id="faqToggleBtn" aria-expanded="false">
+                            <span>Show 7 more questions</span> <i class="fas fa-chevron-down"></i>
+                        </button>
                     </div>
                 </div>
             </div>

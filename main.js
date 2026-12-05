@@ -1390,3 +1390,22 @@ document.querySelectorAll('.story-video').forEach(function (video) {
         });
     });
 })();
+
+
+/* ===== FAQ SHOW MORE TOGGLE ===== */
+(function initFaqToggle() {
+    const btn = document.getElementById('faqToggleBtn');
+    const accordion = document.getElementById('faqAccordion');
+    if (!btn || !accordion) return;
+
+    const label = btn.querySelector('span');
+    const extraCount = accordion.querySelectorAll('.accordion-item.faq-extra').length;
+
+    btn.addEventListener('click', function () {
+        const expanded = accordion.classList.toggle('is-expanded');
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (label) {
+            label.textContent = expanded ? 'Show fewer questions' : 'Show ' + extraCount + ' more questions';
+        }
+    });
+})();
