@@ -306,14 +306,22 @@ function applyStaffRestrictions() {
 async function applyFeatureNav() {
     const items = document.querySelectorAll('.sidebar-nav [data-feature]');
     if (!items.length) return;
-    try {
-        const res = await fetch('https://app.tapify.co.in/api/sites/features.php', { credentials: 'include' });
-        const json = await res.json();
-        const features = (json.success && json.data) || {};
+    const apply = (features) => {
         items.forEach(a => {
             const key = a.getAttribute('data-feature');
             a.style.display = features[key] ? '' : 'none';
         });
+    };
+    try {
+        const cached = sessionStorage.getItem('tapify_features');
+        if (cached) apply(JSON.parse(cached));
+    } catch (e) {}
+    try {
+        const res = await fetch('https://app.tapify.co.in/api/sites/features.php', { credentials: 'include' });
+        const json = await res.json();
+        const features = (json.success && json.data) || {};
+        try { sessionStorage.setItem('tapify_features', JSON.stringify(features)); } catch (e) {}
+        apply(features);
     } catch (e) {
         // Leave hidden on failure — safer default than showing a broken link.
     }

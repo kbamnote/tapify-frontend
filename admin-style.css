@@ -29,7 +29,7 @@
     --shadow-sm: 0 2px 12px rgba(21, 62, 63, 0.08);
     --shadow-md: 0 6px 24px rgba(21, 62, 63, 0.12);
     --shadow-lg: 0 12px 48px rgba(21, 62, 63, 0.18);
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Dark theme variables */
@@ -231,8 +231,8 @@ ul { list-style: none; }
     animation: none;
     mix-blend-mode: normal;
 }
-::view-transition-old(tf-content) { animation: tf-fade-out 90ms ease-out both; }
-::view-transition-new(tf-content) { animation: tf-fade-in 140ms ease-out both; }
+::view-transition-old(tf-content) { animation: tf-fade-out 60ms ease-out both; }
+::view-transition-new(tf-content) { animation: tf-fade-in 90ms ease-out both; }
 
 @keyframes tf-fade-out { to   { opacity: 0; } }
 @keyframes tf-fade-in  { from { opacity: 0; transform: translateY(6px); } }
