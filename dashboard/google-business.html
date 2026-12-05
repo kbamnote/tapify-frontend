@@ -107,6 +107,23 @@
         .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
         .ph-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px;
                        border: 1px solid #e9e3dc; display: block; }
+        /* A post and its picture, side by side. Without this the media would
+           stack above a wall of hashtags and push the text off the screen. */
+        .po { display: flex; gap: 14px; align-items: flex-start; }
+        .po-body { flex: 1; min-width: 0; }
+        .po-media { width: 128px; height: 128px; object-fit: cover; border-radius: 10px;
+                    flex-shrink: 0; border: 1px solid #ece7e0; background: #f6f4f1; }
+        @media (max-width: 620px) {
+            .po { flex-direction: column; }
+            .po-media { width: 100%; height: 190px; }
+        }
+        /* Marks a video apart from a photo in the media grid. */
+        .ph-item { position: relative; }
+        .ph-item .ph-tag { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.65);
+                           color: #fff; font-size: .62rem; font-weight: 700; letter-spacing: .4px;
+                           padding: 2px 6px; border-radius: 5px; text-transform: uppercase; }
+        .ph-grid video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px;
+                         background: #000; display: block; }
 
         .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .grow { flex: 1; min-width: 150px; }
@@ -500,13 +517,44 @@
                    so it has to be a public URL — not a file on your computer.</p>
               </div>
               <div class="card">
-                <h3>On your listing (${esc(d.total || (d.photos || []).length || 0)})</h3>
+                <h3>On your listing (${esc(mediaCount(d))})</h3>
                 ${(d.photos || []).length
-                  ? `<div class="ph-grid">${(d.photos || []).map(ph =>
-                      `<img src="${esc(ph.url || ph.source_url || '')}" alt="" loading="lazy">`).join('')}</div>`
+                  ? `<div class="ph-grid">${(d.photos || []).map(mediaTile).join('')}</div>`
                   : '<p class="muted">No photos yet. Listings with photos are opened far more often.</p>'}
               </div>`;
         } catch (e) { fail(p)(e); }
+    }
+
+    /**
+     * One tile in the media grid — a photo, or a video with a VIDEO badge.
+     *
+     * The API used to drop videos before they ever reached this page: the
+     * listing could have three of them and the grid would say nothing at all,
+     * which reads as "Google lost my video". They come through now, labelled,
+     * and a video is drawn with controls so it can actually be played here.
+     */
+    function mediaTile(m) {
+        const src = m.url || m.source_url || '';
+        if (String(m.format || 'PHOTO').toUpperCase() === 'VIDEO') {
+            return `<div class="ph-item">
+                      <video src="${esc(m.source_url || src)}" poster="${esc(m.url || '')}"
+                             controls preload="metadata" playsinline></video>
+                      <span class="ph-tag">Video</span>
+                    </div>`;
+        }
+        return `<div class="ph-item"><img src="${esc(src)}" alt="" loading="lazy"></div>`;
+    }
+
+    /** "12 photos" / "12 photos, 2 videos" — never "14 photos" when 2 are not. */
+    function mediaCount(d) {
+        const p = Number(d.photo_count), v = Number(d.video_count);
+        if (!Number.isFinite(p) || !Number.isFinite(v)) {
+            // An older API build that still answers with a bare total.
+            return String(d.total || (d.photos || []).length || 0);
+        }
+        const bits = [p + (p === 1 ? ' photo' : ' photos')];
+        if (v) bits.push(v + (v === 1 ? ' video' : ' videos'));
+        return bits.join(', ');
     }
 
     async function addPhoto() {
@@ -804,13 +852,58 @@
               <div class="card">
                 <h3>Published posts (${esc(d.total || 0)})</h3>
                 ${(d.posts || []).length ? (d.posts || []).map(x => `
-                    <div class="rev">
-                      <div class="rev-top"><span class="rev-who">${esc(x.state || 'Live')}</span>
-                        <span class="rev-when">${esc(x.created_at || '')}</span></div>
-                      <p class="rev-txt">${esc(x.summary || '')}</p>
+                    <div class="rev po">
+                      ${postMedia(x)}
+                      <div class="po-body">
+                        <div class="rev-top"><span class="rev-who">${esc(x.state || 'Live')}</span>
+                          <span class="rev-when">${esc(postDate(x.created))}</span></div>
+                        <p class="rev-txt">${esc(x.summary || '')}</p>
+                        <div class="row" style="gap:8px;margin-top:8px">
+                          ${x.url ? `<a class="btn btn-ghost btn-sm" href="${esc(x.url)}" target="_blank" rel="noopener">View on Google</a>` : ''}
+                          ${x.action_url ? `<a class="btn btn-ghost btn-sm" href="${esc(x.action_url)}" target="_blank" rel="noopener">${esc(actionLabel(x.action))}</a>` : ''}
+                        </div>
+                      </div>
                     </div>`).join('') : '<p class="muted">Nothing posted yet.</p>'}
               </div>`;
         } catch (e) { fail(p)(e); }
+    }
+
+    /**
+     * The picture or video attached to a post.
+     *
+     * The API has returned `image` for every post from the start; this screen
+     * simply never drew it, so a post made of a festival design showed as its
+     * caption and hashtags with the design itself nowhere on the page. A post
+     * can also carry a VIDEO, and putting one in an <img> gives a broken icon
+     * rather than something watchable — hence the format check.
+     */
+    function postMedia(x) {
+        if (!x.image) return '';
+        if (String(x.media_format || '').toUpperCase() === 'VIDEO') {
+            return `<video class="po-media" src="${esc(x.image)}" controls preload="metadata" playsinline></video>`;
+        }
+        return `<a href="${esc(x.image)}" target="_blank" rel="noopener" title="Open full size">
+                  <img class="po-media" src="${esc(x.image)}" alt="" loading="lazy"></a>`;
+    }
+
+    /**
+     * Google sends RFC3339 (2026-12-02T09:15:00Z). The field was being read as
+     * `created_at`, which no response has ever contained, so every post showed
+     * a blank date — and a list of near-identical auto-posts with no dates is
+     * unreadable.
+     */
+    function postDate(raw) {
+        if (!raw) return '';
+        const d = new Date(String(raw).replace(' ', 'T'));
+        if (isNaN(d)) return String(raw);
+        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    /** BOOK / LEARN_MORE / SIGN_UP … as a button label. */
+    function actionLabel(a) {
+        const s = String(a || '').replace(/_/g, ' ').toLowerCase().trim();
+        if (!s) return 'Open link';
+        return s.charAt(0).toUpperCase() + s.slice(1);
     }
 
     async function addPost() {
