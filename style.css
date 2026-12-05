@@ -1687,9 +1687,14 @@ img {
 .tpf-slide {
     flex-shrink: 0;
     width: 240px;
+    display: flex;
 }
 
 .tpf-card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
     background: var(--white);
     border-radius: 18px;
     overflow: hidden;
@@ -1707,12 +1712,14 @@ img {
 .tpf-card img {
     width: 100%;
     height: 340px;        /* A4 portrait ratio ≈ 1 : 1.414 → 240 × 340 */
+    flex-shrink: 0;
     object-fit: cover;
     object-position: center top;
     display: block;
 }
 
 .tpf-card-name {
+    flex: 1;
     padding: 13px 16px;
     display: flex;
     align-items: center;
