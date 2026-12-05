@@ -32,6 +32,18 @@
         .chip:disabled { opacity: .4; cursor: default; }
         .chip .unread { background: #ef4444; color: #fff; border-radius: 10px; padding: 1px 6px; font-size: .68rem; }
 
+        /* ── state chips ───────────────────────────────────────────────────
+           A second, quieter row. Channel and state are two independent
+           questions — "which app" and "what needs doing" — so they are two
+           rows rather than one row that mixes them and forces a choice
+           between them. Lighter weight keeps the channel row primary. */
+        .chips.sub { margin-top: -6px; margin-bottom: 14px; }
+        .chips.sub .chip { padding: 5px 12px; font-size: .76rem; font-weight: 600;
+                           background: transparent; border-style: dashed; }
+        .chips.sub .chip.on { background: var(--ink); border-style: solid; color: #fff; font-weight: 700; }
+        .chips.sub .lbl { color: var(--soft); font-size: .72rem; font-weight: 700;
+                          text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+
         /* ── frame ─────────────────────────────────────────────────────── */
         .ib-wrap { display: grid; grid-template-columns: 348px 1fr; gap: 0;
                    height: calc(100vh - 212px); min-height: 520px;
@@ -216,6 +228,7 @@
             <div class="ib">
                 <div id="flash"></div>
                 <div class="chips" id="chips"></div>
+                <div class="chips sub" id="stateChips"></div>
                 <div class="ib-wrap" id="wrap">
                     <div class="pane list">
                         <div class="lhead">
@@ -319,6 +332,25 @@
 
     let filter = 'all', query = '', convos = [], active = null, chErr = {}, loading = false;
 
+    /* ── what needs doing ──────────────────────────────────────────────────
+       Which conversations need acting on, as opposed to which app they
+       arrived on. EVERY TEST HERE READS THE CONVERSATION ITSELF. Nothing is
+       looked up in a sales table: the contacts in a customer's own inbox are
+       theirs, and appear in no record of ours, so a label borrowed from our
+       CRM would come back "new" for all of them and say nothing at all. */
+    let state = 'any';
+    const QUIET_MS = 30 * 24 * 60 * 60 * 1000;
+    const STATES = [
+        { id: 'any',     label: 'All',            hit: () => true },
+        { id: 'unread',  label: 'Unread',         hit: (c) => (c.unread || 0) > 0 },
+        // They spoke last, so the ball is with the business. This is the real
+        // "new enquiry" pile for an owner opening the inbox in the morning.
+        { id: 'waiting', label: 'Awaiting reply', hit: (c) => c.dir === 'in' },
+        // Gone cold. Measured from the last message in either direction, so a
+        // thread the business let die shows up too, not only a dropped contact.
+        { id: 'quiet',   label: 'Quiet 30 days+', hit: (c) => c.at > 0 && (Date.now() - c.at) > QUIET_MS },
+    ];
+
     /* ── load ─────────────────────────────────────────────────────────── */
     async function loadConvos(keepActive) {
         if (loading) return;
@@ -336,6 +368,7 @@
                     name: c.name || c.phone, account: 'WhatsApp Business',
                     preview: (c.lastDirection === 'out' ? 'You: ' : '') + (c.lastMessage || ''),
                     at: ts(c.updatedAt), unread: Number(c.unread || 0),
+                    dir: c.lastDirection === "out" ? "out" : "in",
                 });
             }
         } else if (wa.status === 'rejected') {
@@ -352,6 +385,7 @@
                     account: t.account_name || CH[ch].label,
                     preview: (t.direction === 'out' ? 'You: ' : '') + (t.body || ''),
                     at: ts(t.created_at), unread: Number(t.unread || 0),
+                    dir: t.direction === "out" ? "out" : "in",
                 });
             }
         } else {
@@ -371,6 +405,7 @@
         }
         loading = false;
         renderChips();
+        renderStateChips();
         renderList();
         setTitle();
     }
@@ -414,10 +449,30 @@
     }
 
     /* ── list ─────────────────────────────────────────────────────────── */
+    /* Counted over the conversations the CHANNEL chip already allows, so the
+       numbers say what you would actually get by clicking — not a total that
+       shrinks the moment you also pick a channel. A state with nothing in it
+       is still shown, greyed: knowing nobody is waiting on a reply is worth
+       as much as seeing who is, and a chip that vanishes cannot tell you. */
+    function renderStateChips() {
+        const pool = convos.filter(c => filter === 'all' || c.ch === filter);
+        document.getElementById('stateChips').innerHTML =
+            '<span class="lbl">Show</span>' +
+            STATES.map(st => {
+                const n = pool.filter(st.hit).length;
+                const off = n === 0 && st.id !== 'any' && state !== st.id;
+                return `<button class="chip ${state === st.id ? 'on' : ''}" data-state="${st.id}" ${off ? 'disabled' : ''}>
+                          ${esc(st.label)}<span class="n">${n}</span>
+                        </button>`;
+            }).join('');
+    }
+
     function visible() {
         const q = query.trim().toLowerCase();
+        const st = STATES.find(x => x.id === state) || STATES[0];
         return convos.filter(c =>
             (filter === 'all' || c.ch === filter) &&
+            st.hit(c) &&
             (!q || c.name.toLowerCase().includes(q) || String(c.preview).toLowerCase().includes(q)));
     }
 
@@ -435,11 +490,32 @@
         document.getElementById('convoCount').textContent = rows.length ? rows.length : '';
 
         if (!rows.length) {
+            // An empty list means three different things, and saying the wrong
+            // one sends somebody to check their WhatsApp settings when all
+            // they did was leave a filter on. Narrowed beats searching here:
+            // if both are on, the filter is the thing with a visible chip.
             const searching = query.trim() !== '';
-            list.innerHTML = `<div class="empty"><div class="ic"><i class="${searching ? 'fas fa-magnifying-glass' : 'far fa-comments'}"></i></div>
-                <b>${searching ? 'Nothing matched' : 'No conversations yet'}</b>
-                ${searching ? 'Try a different name or word.'
-                            : 'Messages to your WhatsApp number, Facebook Page and Instagram account all arrive here.'}</div>`;
+            const narrowed  = state !== 'any' || filter !== 'all';
+            const st = STATES.find(x => x.id === state);
+            let icon = 'far fa-comments', head = 'No conversations yet',
+                note = 'Messages to your WhatsApp number, Facebook Page and Instagram account all arrive here.';
+            if (narrowed) {
+                icon = 'fas fa-filter';
+                head = 'Nothing in this filter';
+                note = (state === 'any'
+                          ? 'No conversations on this channel'
+                            + (searching ? ' match your search' : '') + '.'
+                          : 'Nothing here is '
+                            + (searching ? '<b>' + esc(st.label.toLowerCase()) + '</b> and matches your search.'
+                                         : '<span style="white-space:nowrap"><b>'
+                                           + esc(st.label.toLowerCase()) + '</b>.</span>'));
+            } else if (searching) {
+                icon = 'fas fa-magnifying-glass';
+                head = 'Nothing matched';
+                note = 'Try a different name or word.';
+            }
+            list.innerHTML = `<div class="empty"><div class="ic"><i class="${icon}"></i></div>
+                <b>${head}</b>${note}</div>`;
             return;
         }
         list.innerHTML = rows.map(c => `
@@ -620,7 +696,12 @@
     // containing a quote cannot break an inline onclick.
     document.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
-        if (chip && !chip.disabled) { filter = chip.dataset.ch; renderChips(); renderList(); return; }
+        if (chip && !chip.disabled && chip.dataset.state) {
+            state = chip.dataset.state; renderStateChips(); renderList(); return;
+        }
+        if (chip && !chip.disabled) {
+            filter = chip.dataset.ch; renderChips(); renderStateChips(); renderList(); return;
+        }
         const row = e.target.closest('.convo');
         if (row) { openThread(row.dataset.key); return; }
         if (e.target.closest('[data-back]')) { active = null; renderList(); renderThread(); return; }
