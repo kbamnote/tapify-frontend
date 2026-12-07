@@ -1241,10 +1241,25 @@ document.querySelectorAll('.story-video').forEach(function (video) {
 /* ===== THREE.JS 3D MOTION GRAPHICS ENGINE ===== */
 (function initEcosystem3DMotion() {
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || typeof THREE === 'undefined') return;
+    if (prefersReduced) return;
 
     const hosts = document.querySelectorAll('.ecosystem-3d-section, .srv-hero');
     if (!hosts.length) return;
+
+    let threePromise = null;
+    function loadThree() {
+        if (typeof THREE !== 'undefined') return Promise.resolve();
+        if (threePromise) return threePromise;
+        threePromise = new Promise(function (resolve, reject) {
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js';
+            s.async = true;
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+        return threePromise;
+    }
 
     hosts.forEach(function (host) {
         function bootHost3D() {
@@ -1332,25 +1347,11 @@ document.querySelectorAll('.story-video').forEach(function (video) {
             });
 
             let isVisible = true;
-            if ('IntersectionObserver' in window) {
-                const visObs = new IntersectionObserver(function (entries) {
-                    isVisible = entries[0].isIntersecting;
-                }, { threshold: 0.02 });
-                visObs.observe(host);
-            }
-
-            window.addEventListener('resize', function () {
-                const nw = host.clientWidth || window.innerWidth;
-                const nh = host.clientHeight || 520;
-                camera.aspect = nw / nh;
-                camera.updateProjectionMatrix();
-                renderer.setSize(nw, nh, false);
-            });
-
+            let rafId = null;
             const clock = new THREE.Clock();
             function tick() {
-                requestAnimationFrame(tick);
-                if (!isVisible) return;
+                rafId = null;
+                if (!isVisible || document.hidden) return;
                 const t = clock.getElapsedTime();
                 icoMesh.rotation.x = t * 0.18;
                 icoMesh.rotation.y = t * 0.24;
@@ -1363,8 +1364,28 @@ document.querySelectorAll('.story-video').forEach(function (video) {
                 camera.lookAt(0, 0, 0);
 
                 renderer.render(scene, camera);
+                rafId = requestAnimationFrame(tick);
             }
-            tick();
+            if ('IntersectionObserver' in window) {
+                const visObs = new IntersectionObserver(function (entries) {
+                    isVisible = entries[0].isIntersecting;
+                    if (isVisible && !rafId) rafId = requestAnimationFrame(tick);
+                }, { threshold: 0.02 });
+                visObs.observe(host);
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && isVisible && !rafId) rafId = requestAnimationFrame(tick);
+            });
+
+            window.addEventListener('resize', function () {
+                const nw = host.clientWidth || window.innerWidth;
+                const nh = host.clientHeight || 520;
+                camera.aspect = nw / nh;
+                camera.updateProjectionMatrix();
+                renderer.setSize(nw, nh, false);
+            }, { passive: true });
+
+            rafId = requestAnimationFrame(tick);
         } catch (err) {
             if (renderer) renderer.dispose();
         }
@@ -1374,12 +1395,12 @@ document.querySelectorAll('.story-video').forEach(function (video) {
             const bootObs = new IntersectionObserver(function (entries) {
                 if (entries[0].isIntersecting) {
                     bootObs.disconnect();
-                    bootHost3D();
+                    loadThree().then(bootHost3D).catch(function () {});
                 }
             }, { rootMargin: '250px 0px' });
             bootObs.observe(host);
         } else {
-            bootHost3D();
+            loadThree().then(bootHost3D).catch(function () {});
         }
     });
 })();

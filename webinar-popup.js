@@ -31,13 +31,13 @@
 
     /* ── the session ─────────────────────────────────────────────────── */
     var CFG = {
-        dateLong: 'Sunday, 15 November',
+        dateLong: 'Sunday, 20 December',
         time: '11:30 AM IST',
         via: 'Google Meet',
         href: '/webinar-registration',
         // Local time. After this the popup never renders again, anywhere.
         // Set to the END of the session, not the start.
-        eventEnds: new Date('2026-11-15T13:30:00+05:30'),
+        eventEnds: new Date('2026-12-20T13:30:00+05:30'),
     };
 
     var SCROLL_TRIGGER = 350;   // px — "scrolls slightly", not half the page

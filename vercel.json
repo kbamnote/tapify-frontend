@@ -3,6 +3,24 @@
     "trailingSlash": false,
     "headers": [
         {
+            "source": "/(style.css|main.js|webinar-popup.js)",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "public, max-age=3600, stale-while-revalidate=604800"
+                }
+            ]
+        },
+        {
+            "source": "/services/service-pages.css",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "public, max-age=3600, stale-while-revalidate=604800"
+                }
+            ]
+        },
+        {
             "source": "/(admin.js|admin-style.css)",
             "headers": [
                 {
