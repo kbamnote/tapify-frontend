@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boost Ads - Tapify</title>
+    <link rel="icon" type="image/png" href="../images/tapify-logo-green.png">
+    <link rel="preconnect" href="https://app.tapify.co.in" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../admin-style.css">
+    <style>
+        .ad { max-width: 1100px; margin: 20px auto; padding: 0 20px 48px; }
+        .card { background: #fff; border: 1px solid #e9e3dc; border-radius: 15px; padding: 18px; margin-bottom: 14px; }
+        .card h3 { margin: 0 0 4px; font-size: .95rem; font-weight: 800; color: #153e3f; }
+        .card .hint { margin: 0 0 12px; font-size: .8rem; color: #6b7280; line-height: 1.5; }
+
+        .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+        .tab { border: 1px solid #e9e3dc; background: #fff; color: #6b7280; cursor: pointer;
+               padding: 8px 15px; border-radius: 20px; font: inherit; font-size: .82rem; font-weight: 700; }
+        .tab.on { background: #153e3f; border-color: #153e3f; color: #fff; }
+
+        .lbl { display: block; font-size: .72rem; font-weight: 700; color: #6b7280;
+               text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 5px; }
+        .inp, .ta { width: 100%; border: 1px solid #e9e3dc; border-radius: 10px;
+               padding: 10px 13px; font: inherit; font-size: .88rem; background: #fff; }
+        .ta { min-height: 100px; resize: vertical; }
+        .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+
+        .btn { background: #153e3f; color: #fff; border: 0; border-radius: 10px; padding: 11px 20px;
+               font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer; }
+        .btn:disabled { opacity: .55; cursor: default; }
+        .btn-ghost { background: none; color: #153e3f; border: 1px solid #153e3f; }
+        .btn-sm { padding: 6px 12px; font-size: .76rem; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+
+        .accts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+        .acct { display: flex; align-items: center; gap: 10px; border: 1.5px solid #e9e3dc;
+                border-radius: 12px; padding: 10px 12px; cursor: pointer; background: #fff; min-width: 0; }
+        .acct.on { border-color: #153e3f; background: #f3f8f7; }
+        .acct-pic { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #f0ece6; }
+        .acct-txt { flex: 1; min-width: 0; }
+        .acct b { font-size: .85rem; color: #153e3f; display: block;
+                  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .acct span { font-size: .72rem; color: #6b7280; }
+
+        /* Post picker: the picture is what the owner recognises, so it leads. */
+        .posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 11px; }
+        .pst { border: 2px solid #e9e3dc; border-radius: 12px; overflow: hidden; cursor: pointer;
+               background: #fff; text-align: left; padding: 0; font: inherit; }
+        .pst.on { border-color: #153e3f; }
+        .pst-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; background: #faf7f4; }
+        .pst-no { width: 100%; aspect-ratio: 1/1; display: grid; place-items: center; background: #faf7f4;
+                  color: #c3bdb6; font-size: 1.6rem; }
+        .pst-txt { padding: 8px 10px; font-size: .76rem; color: #22333b; line-height: 1.45;
+                   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .pst-dt { padding: 0 10px 9px; font-size: .68rem; color: #9ca3af; }
+
+        /* Wizard: one question at a time, because that is how it was asked for
+           and because six fields stacked in a column gets abandoned halfway. */
+        .wiz-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .wiz-bar { flex: 1; height: 6px; background: #f0ece6; border-radius: 6px; overflow: hidden; }
+        .wiz-fill { height: 100%; background: #153e3f; border-radius: 6px; transition: width .25s ease; }
+        .wiz-n { font-size: .74rem; font-weight: 700; color: #6b7280; white-space: nowrap; }
+        .wiz-q { font-size: 1.12rem; font-weight: 800; color: #153e3f; margin: 0 0 6px; line-height: 1.35; }
+        .wiz-help { font-size: .82rem; color: #6b7280; margin: 0 0 14px; line-height: 1.55; }
+        .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+        .chip { border: 1px solid #e9e3dc; background: #fff; border-radius: 20px; padding: 7px 14px;
+                font: inherit; font-size: .8rem; cursor: pointer; color: #22333b; }
+        .chip.on { background: #153e3f; border-color: #153e3f; color: #fff; }
+        .chip-x { border: 0; background: none; color: inherit; cursor: pointer; margin-left: 6px; font-size: .78rem; }
+        .chip-sel { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+
+        .ratios { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        /* Preview laid out like the finished post, so what they approve is what ships. */
+        .prev { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
+        @media (max-width: 720px) { .prev { grid-template-columns: 1fr; } }
+        .prev-img { width: 100%; border-radius: 12px; border: 1px solid #e9e3dc; display: block; background: #faf7f4; }
+        .prev-head { font-size: 1.05rem; font-weight: 800; color: #153e3f; margin: 0 0 8px; }
+
+        .camp { border-bottom: 1px solid #f0ece6; padding: 13px 0; }
+        .camp:last-child { border-bottom: 0; }
+        .camp-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+        .camp b { font-size: .88rem; color: #153e3f; }
+        .camp-meta { font-size: .75rem; color: #6b7280; margin-top: 3px; }
+        .badge { font-size: .68rem; font-weight: 800; border-radius: 20px; padding: 3px 9px; }
+        .b-ok { background: #e8f6ed; color: #15803d } .b-wait { background: #fdf6e7; color: #92670a }
+        .b-bad { background: #fdecec; color: #b91c1c }
+
+        .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 10px; margin-top: 12px; }
+        .stat { background: #faf7f4; border-radius: 12px; padding: 12px; text-align: center; }
+        .stat b { display: block; font-size: 1.25rem; color: #153e3f; }
+        .stat span { font-size: .7rem; color: #6b7280; font-weight: 600; }
+
+        .sug { border: 1px solid #e9e3dc; border-top: 0; border-radius: 0 0 10px 10px; max-height: 190px;
+               overflow-y: auto; background: #fff; }
+        .sug button { display: block; width: 100%; text-align: left; border: 0; background: none;
+                      padding: 9px 13px; font: inherit; font-size: .83rem; cursor: pointer; color: #22333b; }
+        .sug button:hover { background: #f3f8f7; }
+
+        .muted { color: #9ca3af; font-size: .85rem; }
+        .err { background: #fdecec; border: 1px solid #e9a0a0; border-radius: 11px; padding: 12px 14px;
+               color: #b91c1c; font-size: .85rem; line-height: 1.5; }
+        .ok  { background: #e8f6ed; border: 1px solid #a9d9bb; border-radius: 11px; padding: 12px 14px;
+               color: #15803d; font-size: .85rem; line-height: 1.5; }
+        .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4);
+                border-top-color: #fff; border-radius: 50%; animation: sp .7s linear infinite; vertical-align: -2px; }
+        @keyframes sp { to { transform: rotate(360deg) } }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <aside class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-header">
+            <a href="dashboard" class="sidebar-logo">
+                <img src="../images/tapify-logo-green.png" alt="Tapify">
+            </a>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="dashboard" class="nav-item"><i class="fas fa-chart-pie nav-icon"></i><span>Dashboard</span></a>
+            <a href="google-business" class="nav-item"><i class="fab fa-google nav-icon" style="color:#4285F4"></i><span>Google Business</span></a>
+            <a href="website-builder" class="nav-item"><i class="fas fa-globe nav-icon"></i><span>Website Builder</span></a>
+            <a href="whatsapp" class="nav-item"><i class="fab fa-whatsapp nav-icon" style="color:#25D366"></i><span>WhatsApp</span></a>
+            <a href="social" class="nav-item"><i class="fas fa-bullhorn nav-icon" style="color:#e1306c"></i><span>Social Media</span></a>
+            <a href="ads" class="nav-item active"><i class="fas fa-rocket nav-icon" style="color:#f97316"></i><span>Boost Ads</span></a>
+            <a href="inbox" class="nav-item"><i class="fas fa-inbox nav-icon" style="color:#7c3aed"></i><span>Inbox</span></a>
+            <a href="site-orders" class="nav-item"><i class="fas fa-receipt nav-icon"></i><span>Orders</span></a>
+            <a href="site-inquiries" class="nav-item"><i class="fas fa-envelope-open-text nav-icon"></i><span>Inquiries</span></a>
+            <a href="site-feedback" class="nav-item" data-feature="feedback" style="display:none"><i class="fas fa-star nav-icon"></i><span>Feedback</span></a>
+            <a href="site-appointments" class="nav-item"><i class="fas fa-calendar-day nav-icon"></i><span>Appointments</span></a>
+            <a href="manage-subscription?tab=gateway" class="nav-item"><i class="fas fa-credit-card nav-icon" style="color:#16a34a"></i><span>Payment Gateway</span></a>
+            <a href="my-designs" class="nav-item"><i class="fas fa-palette nav-icon" style="color:#f59e0b"></i><span>My Designs</span></a>
+            <a href="link-pages" class="nav-item"><i class="fas fa-link nav-icon" style="color:#0ea5e9"></i><span>Link Page</span></a>
+            <a href="lead-extractor" class="nav-item"><i class="fas fa-magnifying-glass-location nav-icon" style="color:#0f766e"></i><span>Lead Extractor</span></a>
+            <a href="b2b-marketplace" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>B2B Market Place</span></a>
+            <a href="profile" class="nav-item"><i class="fas fa-user nav-icon"></i><span>My Profile</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="manage-subscription" class="subscription-btn"><i class="fas fa-gem"></i><span>Manage Subscription</span></a>
+            <a href="#" onclick="logout()" class="nav-item text-danger"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+        </div>
+    </aside>
+
+    <div class="admin-main" id="adminMain">
+        <header class="admin-header">
+            <div class="header-left">
+                <button class="hamburger-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                <h1 class="page-title">Boost Ads</h1>
+            </div>
+            <div class="header-right">
+                <button class="btn-new-vcard" onclick="boot()"><i class="fas fa-rotate"></i> Refresh</button>
+            </div>
+        </header>
+
+        <div class="ad">
+            <div id="flash"></div>
+            <div class="tabs" id="tabs"></div>
+            <div id="pane"><p class="muted">Loading&hellip;</p></div>
+        </div>
+    </div>
+
+    <script src="../admin.js"></script>
+    <script>
+    const API = 'https://app.tapify.co.in';
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+        c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const attr = (s) => esc(s).replace(/\n/g, ' ');
+
+    async function call(base, path, opts) {
+        const r = await fetch(API + base + path, Object.assign({ credentials: 'include' }, opts || {}));
+        const j = await r.json().catch(() => ({}));
+        if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
+        return j.data || {};
+    }
+    const api  = (p, o) => call('/api/ads/', p, o);
+    const sapi = (p, o) => call('/api/social/', p, o);
+    const post = (p, body) => api(p, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+
+    const TABS = [['create', 'Create with AI'], ['boost', 'Boost a post'], ['campaigns', 'My ads']];
+    let tab = 'create';
+
+    let pages = [];          // connected facebook pages
+    let pageId = null;       // chosen connection id
+
+    // AI wizard
+    let qs = [], ratios = [], imagePoints = 0;
+    let step = 0, answers = {}, ratio = '1:1';
+    let creative = null;     // { image_url, headline, primary_text, ... }
+    let busy = false;
+
+    // boost form
+    let posts = [], postId = null;
+    let budget = 500, days = 3, ageMin = 18, ageMax = 65;
+    let genders = [];        // [] = everyone, [1] = men, [2] = women
+    let cities = [], interests = [], locales = [];
+    let broaden = false;
+
+    const GENDERS = [[0, 'Everyone'], [1, 'Men'], [2, 'Women']];
+    const RADII = [10, 25, 40, 80];
+
+    /* Meta enforces a per-DAY floor on ad-set budgets and we buy a LIFETIME
+       budget, so the real minimum moves with the duration. AdsService::boostPost
+       is the authority; this mirrors its arithmetic only so the owner sees the
+       number before pressing the button instead of after being refused. */
+    const minBudget = () => Math.max(100, 100 * days);
+    const plural = (n) => n > 1 ? 's' : '';
+
+    async function boot() {
+        document.getElementById('flash').innerHTML = '';
+        renderTabs();
+        try {
+            const [conn, qd] = await Promise.all([
+                sapi('connections.php'),
+                api('creative-questions.php').catch(() => ({})),
+            ]);
+            pages = (conn.connections || []).filter(c => c.platform === 'facebook');
+            if (!pageId && pages.length) pageId = pages[0].id;
+            qs = qd.questions || [];
+            ratios = qd.ratios || [];
+            imagePoints = qd.points || 0;
+            if (ratios.length) ratio = ratios[0].value;
+        } catch (e) {
+            document.getElementById('pane').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            return;
+        }
+        render();
+    }
+
+    function renderTabs() {
+        document.getElementById('tabs').innerHTML = TABS.map(([k, l]) =>
+            '<button class="tab ' + (tab === k ? 'on' : '') + '" onclick="go(\'' + k + '\')">'
+            + esc(l) + '</button>').join('');
+    }
+    function go(k) { tab = k; renderTabs(); render(); }
+
+    function render() {
+        const p = document.getElementById('pane');
+        if (!pages.length) {
+            p.innerHTML = '<div class="card">'
+                + '<h3>Connect a Facebook Page first</h3>'
+                + '<p class="hint">Ads run on a Facebook Page. Connect yours, then come back here to '
+                + 'write an ad and put a budget behind it.</p>'
+                + '<a class="btn" href="social" style="text-decoration:none;display:inline-block">'
+                + 'Go to Social Media</a></div>';
+            return;
+        }
+        if (tab === 'create') return renderCreate(p);
+        if (tab === 'boost') return renderBoost(p);
+        return renderCampaigns(p);
+    }
+
+    function pagePicker() {
+        return '<div class="card"><h3>Facebook Page</h3>'
+            + '<p class="hint">The Page the ad runs on.</p><div class="accts">'
+            + pages.map(c => '<div class="acct ' + (pageId === c.id ? 'on' : '') + '" '
+                + 'onclick="pickPage(' + c.id + ')">'
+                + (c.profile_picture ? '<img class="acct-pic" src="' + attr(c.profile_picture) + '" alt="">'
+                                     : '<div class="acct-pic"></div>')
+                + '<div class="acct-txt"><b>' + esc(c.account_name || 'Page') + '</b>'
+                + '<span>Facebook Page</span></div></div>').join('')
+            + '</div></div>';
+    }
+    function pickPage(id) { pageId = id; posts = []; postId = null; render(); }
+
+    /* ── create with AI ───────────────────────────────────────────────────── */
+    function renderCreate(p) {
+        if (creative) return renderPreview(p);
+        if (!qs.length) {
+            p.innerHTML = '<div class="err">The AI ad writer is not available right now. '
+                        + 'You can still boost a post you have already published.</div>';
+            return;
+        }
+        const q = qs[step];
+        const last = step === qs.length - 1;
+        const val = answers[q.key] || '';
+        const typedVal = q.options ? (q.options.indexOf(val) < 0 ? val : '') : val;
+
+        let html = '<div class="card"><div class="wiz-top">'
+            + '<span class="wiz-n">Question ' + (step + 1) + ' of ' + qs.length + '</span>'
+            + '<div class="wiz-bar"><div class="wiz-fill" style="width:'
+            + (((step + 1) / qs.length) * 100) + '%"></div></div></div>'
+            + '<p class="wiz-q">' + esc(q.question) + '</p>'
+            + '<p class="wiz-help">' + esc(q.help || '') + '</p>';
+
+        if (q.options) {
+            html += '<div class="chips">' + q.options.map((o, i) =>
+                '<button class="chip ' + (val === o ? 'on' : '') + '" onclick="setAns(' + i + ')">'
+                + esc(o) + '</button>').join('') + '</div>'
+                + '<input class="inp" id="ans" placeholder="Or describe it yourself" value="'
+                + attr(typedVal) + '" style="margin-top:12px">';
+        } else {
+            html += '<input class="inp" id="ans" placeholder="' + attr(q.placeholder || '')
+                 + '" value="' + attr(val) + '">';
+        }
+
+        if (last && ratios.length) {
+            html += '<label class="lbl">Shape of the picture</label><div class="ratios">'
+                + ratios.map(r => '<button class="chip ' + (ratio === r.value ? 'on' : '')
+                    + '" onclick="setRatio(\'' + attr(r.value) + '\')">' + esc(r.label) + '</button>').join('')
+                + '</div>';
+        }
+
+        html += '<div class="btn-row">'
+            + (step > 0 ? '<button class="btn btn-ghost" onclick="back()">Back</button>' : '')
+            + '<button class="btn" id="next" onclick="next()">'
+            + (last ? 'Create my ad' : 'Next') + '</button>'
+            + (q.required ? '' : '<button class="btn btn-ghost btn-sm" onclick="skip()">Skip</button>')
+            + '</div>';
+
+        if (last && imagePoints) {
+            html += '<p class="hint" style="margin:14px 0 0">Drawing the picture uses &#8377;'
+                 + imagePoints + ' from your wallet. Nothing is posted yet &mdash; you see the ad first.</p>';
+        }
+        html += '<div id="gerr" style="margin-top:12px"></div></div>';
+
+        p.innerHTML = html;
+        const el = document.getElementById('ans');
+        if (el) { el.focus(); el.onkeydown = (e) => { if (e.key === 'Enter') next(); }; }
+    }
+
+    /* Whatever is typed wins over a chip, so a customer who picks "Festive" and
+       then types their own words gets their own words. */
+    function readAns() {
+        const el = document.getElementById('ans');
+        const typed = el ? el.value.trim() : '';
+        if (typed) answers[qs[step].key] = typed;
+    }
+    function setAns(i) {
+        answers[qs[step].key] = qs[step].options[i];
+        const el = document.getElementById('ans');
+        if (el) el.value = '';
+        renderCreate(document.getElementById('pane'));
+    }
+    function setRatio(v) { readAns(); ratio = v; renderCreate(document.getElementById('pane')); }
+    function back() { readAns(); step = Math.max(0, step - 1); renderCreate(document.getElementById('pane')); }
+    function skip() { answers[qs[step].key] = ''; advance(); }
+
+    function next() {
+        readAns();
+        const q = qs[step];
+        if (q.required && !answers[q.key]) {
+            document.getElementById('gerr').innerHTML =
+                '<div class="err">Please answer this one &mdash; the ad needs it.</div>';
+            return;
+        }
+        advance();
+    }
+    function advance() {
+        if (step < qs.length - 1) { step++; renderCreate(document.getElementById('pane')); }
+        else generate();
+    }
+
+    async function generate() {
+        if (busy) return;
+        busy = true;
+        const btn = document.getElementById('next');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Creating your ad&hellip;'; }
+        const errBox = document.getElementById('gerr');
+        if (errBox) errBox.innerHTML = '<p class="hint" style="margin:0">Writing the ad and drawing the '
+                                     + 'picture. This can take up to a minute.</p>';
+        try {
+            creative = await post('creative-generate.php', Object.assign({}, answers, { aspect_ratio: ratio }));
+            render();
+        } catch (e) {
+            if (errBox) errBox.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            if (btn) { btn.disabled = false; btn.textContent = 'Create my ad'; }
+        } finally { busy = false; }
+    }
+
+    function renderPreview(p) {
+        const page = pages.find(c => c.id === pageId);
+        p.innerHTML = pagePicker()
+            + '<div class="card"><h3>Your ad</h3>'
+            + '<p class="hint">Read it the way your customer will. Change the words if anything is off, '
+            + 'then post it to your Page. Nothing is live yet.</p>'
+            + '<div class="prev"><img class="prev-img" src="' + attr(creative.image_url)
+            + '" alt="The picture the AI drew for this ad"><div>'
+            + (creative.headline ? '<p class="prev-head">' + esc(creative.headline) + '</p>' : '')
+            + '<label class="lbl">Post text</label>'
+            + '<textarea class="ta" id="cap">' + esc(creative.primary_text || '') + '</textarea>'
+            + '<p class="hint" style="margin:8px 0 0">Prices, offers and timings live here, where you can '
+            + 'read and fix them &mdash; not inside the picture, where they come out garbled.</p>'
+            + '</div></div>'
+            + '<div class="btn-row"><button class="btn" id="pub" onclick="publish()">Post to '
+            + esc(page ? (page.account_name || 'my Page') : 'my Page') + '</button>'
+            + '<button class="btn btn-ghost" onclick="again()">Try another picture</button>'
+            + '<button class="btn btn-ghost btn-sm" onclick="restart()">Start over</button></div>'
+            + (imagePoints ? '<p class="hint" style="margin:12px 0 0">Another picture costs &#8377;'
+                           + imagePoints + ' from your wallet.</p>' : '')
+            + '<div id="perr" style="margin-top:12px"></div></div>';
+    }
+
+    function again() { creative = null; step = qs.length - 1; render(); generate(); }
+    function restart() { creative = null; answers = {}; step = 0; render(); }
+
+    async function publish() {
+        if (busy) return;
+        const cap = (document.getElementById('cap').value || '').trim();
+        if (!cap) {
+            document.getElementById('perr').innerHTML = '<div class="err">Add the post text first.</div>';
+            return;
+        }
+        busy = true;
+        const btn = document.getElementById('pub');
+        btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Posting&hellip;';
+        try {
+            const r = await post('creative-publish.php', {
+                connection_id: pageId, image_url: creative.image_url, caption: cap,
+            });
+            /* It is on the Page now. Carry the new post straight into the boost
+               form: putting money behind it is the whole point, and making the
+               owner go and find it again in a list is the step that loses them. */
+            creative = null; answers = {}; step = 0;
+            posts = []; postId = r.post_id;
+            document.getElementById('flash').innerHTML =
+                '<div class="ok" style="margin-bottom:14px">Posted to your Page. '
+                + (r.post_url ? '<a href="' + attr(r.post_url) + '" target="_blank" rel="noopener">View it</a>. ' : '')
+                + 'Now choose a budget to boost it.</div>';
+            go('boost');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            document.getElementById('perr').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            btn.disabled = false; btn.textContent = 'Post to my Page';
+        } finally { busy = false; }
+    }
+
+    /* ── boost a post ─────────────────────────────────────────────────────── */
+    function renderBoost(p) {
+        const min = minBudget();
+        p.innerHTML = pagePicker()
+            + '<div class="card"><h3>Which post?</h3>'
+            + '<p class="hint">The most recent posts from this Page.</p>'
+            + '<div id="posts"><p class="muted">Loading posts&hellip;</p></div></div>'
+
+            + '<div class="card"><h3>Budget and length</h3>'
+            + '<p class="hint">The budget is the total for the whole run, taken from your Tapify wallet.</p>'
+            + '<div class="row"><div><label class="lbl">Total budget (&#8377;)</label>'
+            + '<input class="inp" id="budget" type="number" min="' + min + '" step="50" value="' + budget
+            + '" oninput="setBudget(this.value)"></div>'
+            + '<div><label class="lbl">Run for (days)</label>'
+            + '<input class="inp" id="days" type="number" min="1" max="30" value="' + days
+            + '" oninput="setDays(this.value)"></div></div>'
+            + '<p class="hint" id="minhint" style="margin:10px 0 0">' + minHintText() + '</p></div>'
+
+            + '<div class="card"><h3>Who should see it</h3>'
+            + '<p class="hint">Leave the cities empty to show it across India.</p>'
+
+            + '<label class="lbl">Age</label><div class="row">'
+            + '<input class="inp" type="number" min="13" max="65" value="' + ageMin
+            + '" oninput="ageMin = +this.value">'
+            + '<input class="inp" type="number" min="13" max="65" value="' + ageMax
+            + '" oninput="ageMax = +this.value"></div>'
+
+            + '<label class="lbl">Gender</label><div class="chips">'
+            + GENDERS.map(g => {
+                const on = g[0] === 0 ? genders.length === 0
+                                      : (genders.length === 1 && genders[0] === g[0]);
+                return '<button class="chip ' + (on ? 'on' : '') + '" onclick="setGender(' + g[0] + ')">'
+                     + esc(g[1]) + '</button>';
+              }).join('') + '</div>'
+
+            + '<label class="lbl">Cities</label>'
+            + '<input class="inp" id="qcity" placeholder="Start typing a city, e.g. Nagpur" '
+            + 'oninput="lookup(\'geo\', this.value)" autocomplete="off">'
+            + '<div id="sug-geo"></div><div class="chips" id="chips-geo">' + cityChips() + '</div>'
+
+            + '<label class="lbl">Interests (optional)</label>'
+            + '<input class="inp" id="qint" placeholder="e.g. Real estate, Interior design" '
+            + 'oninput="lookup(\'interest\', this.value)" autocomplete="off">'
+            + '<div id="sug-interest"></div><div class="chips" id="chips-interest">'
+            + listChips('interest') + '</div>'
+
+            + '<label class="lbl">Languages (optional)</label>'
+            + '<input class="inp" id="qlang" placeholder="e.g. Hindi, Marathi" '
+            + 'oninput="lookup(\'language\', this.value)" autocomplete="off">'
+            + '<div id="sug-language"></div><div class="chips" id="chips-language">'
+            + listChips('language') + '</div>'
+
+            + '<label class="lbl" style="margin-top:18px; text-transform:none; font-size:.82rem; '
+            + 'color:#22333b; letter-spacing:0">'
+            + '<input type="checkbox" ' + (broaden ? 'checked' : '')
+            + ' onchange="broaden = this.checked" style="margin-right:7px">'
+            + 'Let Facebook widen the audience if it finds better results</label></div>'
+
+            + '<div class="card"><div class="btn-row" style="margin:0">'
+            + '<button class="btn" id="go" onclick="launch()">Boost this post</button></div>'
+            + '<div id="berr" style="margin-top:12px"></div></div>';
+        loadPosts();
+    }
+
+    function minHintText() {
+        return 'Minimum for ' + days + ' day' + plural(days) + ': &#8377;' + minBudget()
+             + '. Facebook has a daily minimum, so a longer run needs a bigger total.';
+    }
+    function setBudget(v) { budget = Math.max(0, parseInt(v, 10) || 0); }
+    function setDays(v) {
+        days = Math.max(1, Math.min(30, parseInt(v, 10) || 1));
+        const h = document.getElementById('minhint');
+        if (h) h.innerHTML = minHintText();
+    }
+    function setGender(v) { genders = v === 0 ? [] : [v]; renderBoost(document.getElementById('pane')); }
+
+    async function loadPosts() {
+        const box = document.getElementById('posts');
+        if (!box) return;
+        try {
+            if (!posts.length) posts = (await api('page-posts.php?connection_id=' + pageId)).posts || [];
+        } catch (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
+        if (!posts.length) {
+            box.innerHTML = '<p class="muted">This Page has no posts yet. Write one with '
+                          + '&ldquo;Create with AI&rdquo;, or post on Facebook first.</p>';
+            return;
+        }
+        box.innerHTML = '<div class="posts">' + posts.map(o =>
+            '<button class="pst ' + (postId === o.id ? 'on' : '') + '" onclick="pickPost(\''
+            + attr(o.id) + '\')">'
+            + (o.full_picture ? '<img class="pst-img" src="' + attr(o.full_picture) + '" alt="">'
+                              : '<div class="pst-no"><i class="fas fa-align-left"></i></div>')
+            + '<div class="pst-txt">' + esc(o.message || 'No caption') + '</div>'
+            + '<div class="pst-dt">' + esc((o.created_time || '').slice(0, 10)) + '</div>'
+            + '</button>').join('') + '</div>';
+    }
+    function pickPost(id) { postId = id; loadPosts(); }
+
+    /* ── targeting autocomplete ───────────────────────────────────────────── */
+    let timer = null;
+    function lookup(type, q) {
+        clearTimeout(timer);
+        const box = document.getElementById('sug-' + type);
+        if (!box) return;
+        if (q.trim().length < 2) { box.innerHTML = ''; return; }
+        timer = setTimeout(async () => {
+            try {
+                const d = type === 'geo'
+                    ? await api('geo-search.php?q=' + encodeURIComponent(q))
+                    : await api('targeting-search.php?type=' + type + '&q=' + encodeURIComponent(q));
+                const rows = (d.results || []).slice(0, 8);
+                box.dataset.rows = JSON.stringify(rows);
+                box.innerHTML = rows.length
+                    ? '<div class="sug">' + rows.map((r, i) =>
+                        '<button onclick="choose(\'' + type + '\',' + i + ')">'
+                        + esc(r.name || r.key)
+                        + (r.path && r.path.length
+                            ? ' <span class="muted">' + esc([].concat(r.path).join(' · ')) + '</span>' : '')
+                        + '</button>').join('') + '</div>'
+                    : '<p class="muted" style="margin:8px 0 0">Nothing found for that.</p>';
+            } catch (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+        }, 320);
+    }
+
+    function choose(type, i) {
+        const box = document.getElementById('sug-' + type);
+        const row = (JSON.parse(box.dataset.rows || '[]'))[i];
+        if (!row) return;
+        if (type === 'geo') {
+            if (!cities.some(c => c.key === row.key)) {
+                cities.push({ key: row.key, name: row.name || row.key, radius: 25 });
+            }
+            document.getElementById('qcity').value = '';
+            document.getElementById('chips-geo').innerHTML = cityChips();
+        } else if (type === 'interest') {
+            if (!interests.some(x => String(x.id) === String(row.id))) {
+                interests.push({ id: row.id, name: row.name || '' });
+            }
+            document.getElementById('qint').value = '';
+            document.getElementById('chips-interest').innerHTML = listChips('interest');
+        } else {
+            if (!locales.some(x => String(x.key) === String(row.key))) {
+                locales.push({ key: row.key, name: row.name || row.key });
+            }
+            document.getElementById('qlang').value = '';
+            document.getElementById('chips-language').innerHTML = listChips('language');
+        }
+        box.innerHTML = '';
+    }
+
+    function cityChips() {
+        return cities.map((c, i) => '<span class="chip on">' + esc(c.name)
+            + ' <select class="chip-sel" onchange="cities[' + i + '].radius = +this.value">'
+            + RADII.map(r => '<option value="' + r + '"' + (c.radius === r ? ' selected' : '') + '>+'
+                + r + 'km</option>').join('')
+            + '</select><button class="chip-x" onclick="dropChip(\'geo\',' + i + ')">&times;</button></span>'
+        ).join('');
+    }
+    function listChips(type) {
+        const arr = type === 'interest' ? interests : locales;
+        return arr.map((x, i) => '<span class="chip on">' + esc(x.name)
+            + '<button class="chip-x" onclick="dropChip(\'' + type + '\',' + i + ')">&times;</button></span>'
+        ).join('');
+    }
+    function dropChip(type, i) {
+        if (type === 'geo') {
+            cities.splice(i, 1);
+            document.getElementById('chips-geo').innerHTML = cityChips();
+        } else if (type === 'interest') {
+            interests.splice(i, 1);
+            document.getElementById('chips-interest').innerHTML = listChips('interest');
+        } else {
+            locales.splice(i, 1);
+            document.getElementById('chips-language').innerHTML = listChips('language');
+        }
+    }
+
+    async function launch() {
+        if (busy) return;
+        const err = document.getElementById('berr');
+        if (!postId) { err.innerHTML = '<div class="err">Pick a post first.</div>'; return; }
+        if (budget < minBudget()) {
+            err.innerHTML = '<div class="err">For ' + days + ' day' + plural(days)
+                          + ' the minimum budget is &#8377;' + minBudget() + '.</div>';
+            return;
+        }
+        /* The last stop before real money leaves the wallet and an ad goes
+           live, so it names the amount and the length rather than asking
+           "are you sure?". */
+        if (!confirm('Boost this post for ₹' + budget + ' over ' + days + ' day' + plural(days) + '?\n\n'
+                   + 'This takes the budget plus the commission from your Tapify wallet and starts the ad.')) {
+            return;
+        }
+
+        busy = true;
+        const btn = document.getElementById('go');
+        btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Starting&hellip;';
+        err.innerHTML = '';
+        try {
+            const r = await post('boost.php', {
+                connection_id: pageId,
+                post_id: postId,
+                budget_inr: budget,
+                duration_days: days,
+                targeting: {
+                    age_min: ageMin,
+                    age_max: ageMax,
+                    genders: genders,
+                    cities: cities.map(c => ({ key: c.key, radius: c.radius })),
+                    interests: interests.map(x => ({ id: x.id, name: x.name })),
+                    locales: locales.map(x => x.key),
+                    advantage_audience: broaden ? 1 : 0,
+                },
+            });
+            document.getElementById('flash').innerHTML =
+                '<div class="ok" style="margin-bottom:14px">Your ad is live. &#8377;'
+                + esc(r.total_charged) + ' was taken from your wallet (&#8377;' + esc(r.budget_points)
+                + ' budget + &#8377;' + esc(r.commission_points) + ' fee). Wallet balance: &#8377;'
+                + esc(r.wallet_balance) + '.</div>';
+            postId = null;
+            go('campaigns');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            err.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+            btn.disabled = false; btn.textContent = 'Boost this post';
+        } finally { busy = false; }
+    }
+
+    /* ── my ads ───────────────────────────────────────────────────────────── */
+    async function renderCampaigns(p) {
+        p.innerHTML = '<div class="card"><h3>My ads</h3><p class="muted">Loading&hellip;</p></div>';
+        let rows = [];
+        try { rows = (await api('campaigns.php')).campaigns || []; }
+        catch (e) { p.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
+        if (!rows.length) {
+            p.innerHTML = '<div class="card"><h3>My ads</h3><p class="muted">No ads yet. Write one with '
+                        + '&ldquo;Create with AI&rdquo;, or boost a post you have already published.</p></div>';
+            return;
+        }
+        p.innerHTML = '<div class="card"><h3>My ads</h3>'
+            + '<p class="hint">The numbers come from Facebook and can lag a few hours behind.</p>'
+            + rows.map(c => {
+                const cls = c.status === 'active' ? 'b-ok' : (c.status === 'paused' ? 'b-wait' : 'b-bad');
+                const cid = attr(c.campaign_id);
+                return '<div class="camp"><div class="camp-top"><div><b>'
+                    + esc(c.name || 'Boost') + '</b><div class="camp-meta">&#8377;' + esc(c.budget_inr)
+                    + ' over ' + esc(c.duration_days) + ' day' + plural(+c.duration_days)
+                    + ' &middot; started ' + esc((c.created_at || '').slice(0, 10)) + '</div></div>'
+                    + '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">'
+                    + '<span class="badge ' + cls + '">' + esc(c.status) + '</span>'
+                    + '<button class="btn btn-ghost btn-sm" onclick="stats(\'' + cid + '\')">Results</button>'
+                    + '<button class="btn btn-ghost btn-sm" onclick="flip(\'' + cid + '\','
+                    + (c.status === 'active' ? 'false' : 'true') + ')">'
+                    + (c.status === 'active' ? 'Pause' : 'Resume') + '</button></div></div>'
+                    + '<div id="ins-' + cid + '"></div></div>';
+            }).join('') + '</div>';
+    }
+
+    async function stats(id) {
+        const box = document.getElementById('ins-' + id);
+        if (!box) return;
+        box.innerHTML = '<p class="muted" style="margin:10px 0 0">Loading results&hellip;</p>';
+        try {
+            const d = (await api('insights.php?campaign_id=' + encodeURIComponent(id))).insights;
+            if (!d) {
+                box.innerHTML = '<p class="muted" style="margin:10px 0 0">No results yet &mdash; Facebook '
+                              + 'usually reports a few hours after an ad starts.</p>';
+                return;
+            }
+            const n = (v) => esc(v == null ? '0' : v);
+            box.innerHTML = '<div class="stat-row">'
+                + '<div class="stat"><b>' + n(d.reach) + '</b><span>People reached</span></div>'
+                + '<div class="stat"><b>' + n(d.impressions) + '</b><span>Times shown</span></div>'
+                + '<div class="stat"><b>' + n(d.clicks) + '</b><span>Clicks</span></div>'
+                + '<div class="stat"><b>&#8377;' + n(d.spend) + '</b><span>Spent</span></div></div>';
+        } catch (e) {
+            box.innerHTML = '<div class="err" style="margin-top:10px">' + esc(e.message) + '</div>';
+        }
+    }
+
+    async function flip(id, active) {
+        try {
+            await post('status.php', { campaign_id: id, active: active });
+            render();
+        } catch (e) {
+            document.getElementById('flash').innerHTML =
+                '<div class="err" style="margin-bottom:14px">' + esc(e.message) + '</div>';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', boot);
+    </script>
+</body>
+</html>
