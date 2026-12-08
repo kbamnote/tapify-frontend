@@ -4187,6 +4187,18 @@ img {
 }
 .kit-order-btn:active { transform: scale(0.97); }
 
+/* Secondary kit action — used once a payment link is live, so the gold
+   fill belongs to Pay and the enquiry button does not compete with it. */
+.kit-order-btn.ghost {
+    background: transparent;
+    color: #dba84f;
+    border: 1.5px solid rgba(219,168,79,0.55);
+    box-shadow: none;
+}
+.kit-order-btn.ghost:hover {
+    box-shadow: 0 10px 28px rgba(201,147,58,0.22);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
     .kit-layout {

@@ -1078,10 +1078,40 @@
                     </div>
 
                     <div class="kit-cta-row">
-                        <button class="kit-order-btn" onclick="openLeadModal('kit_showcase')">
+                        <div>
+                            <div class="kit-price-amount">₹2,999</div>
+                            <div class="kit-price-note">ALL INCLUSIVE &middot; GST &amp; DELIVERY</div>
+                        </div>
+                        <!--
+                          Pay now sends the customer straight to our Easebuzz payment
+                          link. The URL lives in KIT_PAY_URL in the script just below.
+                          While it is empty this button stays hidden and the enquiry
+                          button is the only call to action, so an unconfigured link
+                          can never land a paying customer on a dead page.
+                        -->
+                        <a id="kitPayBtn" class="kit-order-btn" style="display:none"
+                           target="_blank" rel="noopener">
+                            <i class="fas fa-lock"></i> Pay ₹2,999 Now
+                        </a>
+                        <button id="kitEnquireBtn" class="kit-order-btn" onclick="openLeadModal('kit_showcase')">
                             <i class="fas fa-bolt"></i> Order Your Kit
                         </button>
                     </div>
+                    <script>
+                        /* Easebuzz payment link for the Tapify NFC Kit.
+                           Easebuzz Dashboard -> Payment Links -> paste the link here.
+                           Leave it empty to hide the Pay button entirely. */
+                        var KIT_PAY_URL = '';
+                        (function () {
+                            if (!KIT_PAY_URL) return;
+                            var pay = document.getElementById('kitPayBtn');
+                            pay.href = KIT_PAY_URL;
+                            pay.style.display = 'inline-flex';
+                            // Paying becomes the primary action, so the enquiry
+                            // button steps back rather than competing with it.
+                            document.getElementById('kitEnquireBtn').classList.add('ghost');
+                        })();
+                    </script>
                 </div>
 
             </div>

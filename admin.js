@@ -550,7 +550,11 @@ const NAV_ALIASES = {
     // listing the reviews are about. reviews.html still works for anyone with
     // a bookmark, so point its highlight at where the feature now lives.
     'reviews': 'google-business',
-    'indiamart': 'b2b-marketplace',
+    'indiamart': 'lead-sources',
+    // The B2B Market Place page was renamed Lead Sources — it only ever held the
+    // IndiaMART and JustDial lead feeds. The old URL still redirects, so keep
+    // its highlight pointing at the page that replaced it.
+    'b2b-marketplace': 'lead-sources',
 };
 // settings.html and ai-growth.html are deliberately absent: nothing links to
 // either any more, so there is no sidebar item they could honestly light up.

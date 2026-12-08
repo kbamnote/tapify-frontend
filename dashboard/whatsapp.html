@@ -277,7 +277,7 @@
             <a href="my-designs" class="nav-item"><i class="fas fa-palette nav-icon" style="color:#f59e0b"></i><span>My Designs</span></a>
             <a href="link-pages" class="nav-item"><i class="fas fa-link nav-icon" style="color:#0ea5e9"></i><span>Link Page</span></a>
             <a href="lead-extractor" class="nav-item"><i class="fas fa-magnifying-glass-location nav-icon" style="color:#0f766e"></i><span>Lead Extractor</span></a>
-            <a href="b2b-marketplace" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>B2B Market Place</span></a>
+            <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a>
             <a href="profile" class="nav-item"><i class="fas fa-user nav-icon"></i><span>My Profile</span></a>
         </nav>
         <div class="sidebar-footer">
@@ -670,6 +670,21 @@ function stuckHtml(pendingCount) {
       </div>`;
 }
 
+/**
+ * "2026-10-01" -> "1 October 2026".
+ *
+ * Built from the parts rather than new Date(): a bare yyyy-mm-dd is parsed as
+ * UTC midnight, so toLocaleDateString in IST would render it as the previous
+ * day and date the rate card one day early.
+ */
+function metaDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    const months = ['January','February','March','April','May','June',
+                    'July','August','September','October','November','December'];
+    return Number(m[3]) + ' ' + months[Number(m[2]) - 1] + ' ' + m[1];
+}
+
 /** The rate card + ready-made set, shown above the template builder. */
 function chargesAndStarterHtml() {
     const rates = !pricing ? '' : `
@@ -693,14 +708,35 @@ function chargesAndStarterHtml() {
         <p class="sub" style="margin:12px 0 0;font-style:italic">${esc(pricing.free_window_note || '')}</p>
       </div>`;
 
+    // Meta's own card, below ours. Shown because customers ask what the
+    // platform itself costs, and because quoting Meta's figures with the date
+    // they took effect is the only honest way to answer — their rates move.
+    const meta = !pricing || !pricing.meta ? '' : `
+      <div class="bot-card">
+        <h3>What Meta charges</h3>
+        <p class="sub">
+          Meta's own rates for ${esc(pricing.meta.market || 'India')}, per delivered message,
+          effective ${esc(metaDate(pricing.meta.effective_from))}. Shown for reference &mdash;
+          these are not billed to you.
+        </p>
+        ${(pricing.meta.rows || []).map(r => `
+          <div class="rate-row">
+            <div><div class="label">${esc(r.label)}</div></div>
+            <div class="price">₹${esc(r.inr)}</div>
+          </div>`).join('')}
+        <ul class="sub" style="margin:12px 0 0;padding-left:18px;line-height:1.7">
+          ${(pricing.meta.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}
+        </ul>
+      </div>`;
+
     const items = library || [];
-    if (!items.length) return rates;
+    if (!items.length) return rates + meta;
 
     const ready   = items.filter(t => t.state === 'APPROVED').length;
     const pending = items.filter(t => t.state === 'PENDING').length;
     const missing = items.filter(t => t.state === 'NOT_ADDED').length;
 
-    return rates + `
+    return rates + meta + `
       <div class="bot-card">
         <h3>Ready-made templates</h3>
         <p class="sub">
