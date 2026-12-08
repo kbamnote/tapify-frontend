@@ -139,6 +139,110 @@ function clearLeadAlert() {
     if (el) { el.className = 'alert-lead'; el.textContent = ''; }
 }
 
+// ===== NFC KIT ORDER + PAYMENT =====
+// Mirrors the wallet top-up: we post the order, the server fixes the price and
+// creates the Easebuzz order, and we hand the browser to the hosted payment
+// page. The amount is never sent from here -- this endpoint is public, so a
+// price in the request body would be a price anyone could choose.
+const KIT_API = 'https://app.tapify.co.in/api/public/kit-checkout.php';
+
+function openKitModal() {
+    const backdrop = document.getElementById('kitModalBackdrop');
+    if (!backdrop) return;
+    clearKitAlert();
+    backdrop.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => document.getElementById('kitName')?.focus(), 300);
+}
+
+function closeKitModal() {
+    const backdrop = document.getElementById('kitModalBackdrop');
+    if (backdrop) backdrop.classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+function showKitAlert(msg, type) {
+    const el = document.getElementById('kitAlert');
+    if (!el) return;
+    el.textContent = msg;
+    el.className   = 'alert-lead show ' + type;
+}
+function clearKitAlert() {
+    const el = document.getElementById('kitAlert');
+    if (el) { el.className = 'alert-lead'; el.textContent = ''; }
+}
+
+function initKitModal() {
+    const backdrop = document.getElementById('kitModalBackdrop');
+    const closeBtn = document.getElementById('kitModalClose');
+    const form     = document.getElementById('kitForm');
+    if (!backdrop || !form) return;
+
+    closeBtn?.addEventListener('click', closeKitModal);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeKitModal(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) closeKitModal();
+    });
+
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        clearKitAlert();
+
+        const btn = document.getElementById('kitSubmitBtn');
+        const val = id => (document.getElementById(id)?.value || '').trim();
+
+        const payload = {
+            name:    val('kitName'),
+            phone:   val('kitPhone'),
+            email:   val('kitEmail'),
+            address: val('kitAddress'),
+            city:    val('kitCity'),
+            state:   val('kitState'),
+            pincode: val('kitPincode'),
+            qty:     parseInt(val('kitQty'), 10) || 1
+        };
+
+        // A first pass here only to save a round trip. The server validates
+        // all of it again, because anything checked in a browser can be
+        // edited by whoever is holding it.
+        if (!payload.name || !payload.phone || !payload.email ||
+            !payload.address || !payload.city || !payload.state || !payload.pincode) {
+            showKitAlert('Please fill in every required field.', 'error');
+            return;
+        }
+
+        btn.disabled = true;
+        const original = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span>Starting secure payment...</span>';
+
+        try {
+            const res = await fetch(KIT_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || !data.success || !data.data?.payment_url) {
+                showKitAlert(data.message || 'Could not start the payment. Please try again.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = original;
+                return;
+            }
+
+            // Straight to Easebuzz. The button stays disabled: re-submitting
+            // while the redirect is in flight would open a second order for
+            // the same kit.
+            showKitAlert('Taking you to the secure payment page...', 'success');
+            window.location.href = data.data.payment_url;
+        } catch (err) {
+            showKitAlert('Network problem. Please check your connection and try again.', 'error');
+            btn.disabled = false;
+            btn.innerHTML = original;
+        }
+    });
+}
+
 function initLeadModal() {
     const backdrop = document.getElementById('leadModalBackdrop');
     const closeBtn = document.getElementById('leadModalClose');
@@ -1082,6 +1186,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Lead modal
     initLeadModal();
+    initKitModal();
 
     // New interactive features
     initCounters();

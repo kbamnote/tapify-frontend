@@ -4306,7 +4306,8 @@ img {
 .req { color: #b5303e; }
 .optional { color: var(--text-light); font-weight: 500; text-transform: none; font-size: 0.72rem; }
 
-.lead-field input {
+.lead-field input,
+.lead-field textarea {
     height: 52px; padding: 0 18px;
     background: #fff;
     border: 2px solid rgba(21,62,63,0.12);
@@ -4314,12 +4315,21 @@ img {
     font-family: inherit; font-size: 0.95rem; color: var(--teal);
     transition: all 0.3s ease;
 }
-.lead-field input:focus {
+.lead-field input:focus,
+.lead-field textarea:focus {
     outline: none; border-color: var(--teal);
     box-shadow: 0 0 0 4px rgba(21,62,63,0.08);
 }
-.lead-field input::placeholder { color: var(--text-light); }
-.lead-field input.error { border-color: #b5303e; box-shadow: 0 0 0 4px rgba(181,48,62,0.08); }
+.lead-field input::placeholder,
+.lead-field textarea::placeholder { color: var(--text-light); }
+.lead-field input.error,
+.lead-field textarea.error { border-color: #b5303e; box-shadow: 0 0 0 4px rgba(181,48,62,0.08); }
+/* A textarea has to grow with the address, so the fixed single-line height
+   and vertical padding from the shared rule above are undone here. */
+.lead-field textarea {
+    height: auto; min-height: 76px; padding: 14px 18px;
+    resize: vertical; line-height: 1.5;
+}
 
 /* Alert */
 .alert-lead {

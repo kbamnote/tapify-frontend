@@ -1082,36 +1082,13 @@
                             <div class="kit-price-amount">₹2,999</div>
                             <div class="kit-price-note">ALL INCLUSIVE &middot; GST &amp; DELIVERY</div>
                         </div>
-                        <!--
-                          Pay now sends the customer straight to our Easebuzz payment
-                          link. The URL lives in KIT_PAY_URL in the script just below.
-                          While it is empty this button stays hidden and the enquiry
-                          button is the only call to action, so an unconfigured link
-                          can never land a paying customer on a dead page.
-                        -->
-                        <a id="kitPayBtn" class="kit-order-btn" style="display:none"
-                           target="_blank" rel="noopener">
-                            <i class="fas fa-lock"></i> Pay ₹2,999 Now
-                        </a>
-                        <button id="kitEnquireBtn" class="kit-order-btn" onclick="openLeadModal('kit_showcase')">
-                            <i class="fas fa-bolt"></i> Order Your Kit
+                        <button class="kit-order-btn" onclick="openKitModal()">
+                            <i class="fas fa-lock"></i> Buy Now
+                        </button>
+                        <button class="kit-order-btn ghost" onclick="openLeadModal('kit_showcase')">
+                            <i class="fas fa-comments"></i> Talk to Us
                         </button>
                     </div>
-                    <script>
-                        /* Easebuzz payment link for the Tapify NFC Kit.
-                           Easebuzz Dashboard -> Payment Links -> paste the link here.
-                           Leave it empty to hide the Pay button entirely. */
-                        var KIT_PAY_URL = '';
-                        (function () {
-                            if (!KIT_PAY_URL) return;
-                            var pay = document.getElementById('kitPayBtn');
-                            pay.href = KIT_PAY_URL;
-                            pay.style.display = 'inline-flex';
-                            // Paying becomes the primary action, so the enquiry
-                            // button steps back rather than competing with it.
-                            document.getElementById('kitEnquireBtn').classList.add('ghost');
-                        })();
-                    </script>
                 </div>
 
             </div>
@@ -1676,6 +1653,72 @@
             <div class="live-toast-msg" id="liveToastMsg"></div>
         </div>
         <div class="live-dot"></div>
+    </div>
+
+    <!-- =============== KIT ORDER MODAL =============== -->
+    <!--
+      Reuses the lead modal's classes on purpose: same look, no new CSS, and
+      one place to restyle both. The address fields are required because a kit
+      is a physical thing that has to be posted, and collecting the address
+      after payment means chasing the customer for it.
+    -->
+    <div class="lead-modal-backdrop" id="kitModalBackdrop">
+        <div class="lead-modal" id="kitModal">
+
+            <button class="lead-modal-close" id="kitModalClose" aria-label="Close">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div id="kitFormState">
+                <div class="lead-modal-badge"><i class="fas fa-box-open"></i> Tapify NFC Kit</div>
+                <h2 class="lead-modal-title">Order Your Kit</h2>
+                <p class="lead-modal-sub">₹2,999 all inclusive — GST and delivery covered. Pay securely and we ship it out.</p>
+
+                <div class="alert-lead" id="kitAlert"></div>
+
+                <form id="kitForm" novalidate>
+                    <div class="lead-field">
+                        <label for="kitName"><i class="fas fa-user"></i> Full Name <span class="req">*</span></label>
+                        <input type="text" id="kitName" placeholder="e.g. Priya Sharma" maxlength="120" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitPhone"><i class="fas fa-phone"></i> Mobile Number <span class="req">*</span></label>
+                        <input type="tel" id="kitPhone" placeholder="98765 43210" maxlength="20" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitEmail"><i class="fas fa-envelope"></i> Email <span class="req">*</span></label>
+                        <input type="email" id="kitEmail" placeholder="you@company.com" maxlength="190" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitAddress"><i class="fas fa-map-marker-alt"></i> Delivery Address <span class="req">*</span></label>
+                        <textarea id="kitAddress" rows="2" placeholder="Flat / building, street, area" maxlength="500" required></textarea>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitCity"><i class="fas fa-city"></i> City <span class="req">*</span></label>
+                        <input type="text" id="kitCity" placeholder="e.g. Nagpur" maxlength="80" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitState"><i class="fas fa-map"></i> State <span class="req">*</span></label>
+                        <input type="text" id="kitState" placeholder="e.g. Maharashtra" maxlength="80" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitPincode"><i class="fas fa-location-dot"></i> PIN Code <span class="req">*</span></label>
+                        <input type="text" id="kitPincode" inputmode="numeric" placeholder="440001" maxlength="6" required>
+                    </div>
+                    <div class="lead-field">
+                        <label for="kitQty"><i class="fas fa-layer-group"></i> How many kits?</label>
+                        <input type="number" id="kitQty" value="1" min="1" max="10" step="1">
+                    </div>
+
+                    <button type="submit" class="lead-submit-btn" id="kitSubmitBtn">
+                        <i class="fas fa-lock"></i>
+                        <span>Pay ₹2,999 Securely</span>
+                    </button>
+                </form>
+
+                <p class="lead-privacy"><i class="fas fa-lock"></i> Payment handled by Easebuzz. We never see your card details.</p>
+            </div>
+        </div>
     </div>
 
     <!-- =============== COOKIE CONSENT BANNER =============== -->
