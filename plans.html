@@ -257,7 +257,9 @@ let GST   = 0.18;
 
 async function loadPricing() {
     try {
-        const r = await fetch(LIST, { headers: { 'Accept': 'application/json' } });
+        // no-store as well as the server's own header: a stale price here
+        // would advertise a total the gateway will not charge.
+        const r = await fetch(LIST, { cache: 'no-store', headers: { 'Accept': 'application/json' } });
         const d = await r.json();
         const plan = d?.data?.plans?.[0];
         if (!plan) return;                       // keep the fallback
