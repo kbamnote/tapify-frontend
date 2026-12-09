@@ -14,10 +14,32 @@
         *{box-sizing:border-box}
         body{margin:0;font-family:Poppins,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
         .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-        header{padding:22px 0;border-bottom:1px solid var(--line);background:#fff}
-        header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
+        header{padding:16px 0;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
+        header .wrap{display:flex;align-items:center;gap:18px}
         header img{height:38px}
-        header a.back{color:var(--ink);text-decoration:none;font-weight:600;font-size:.92rem}
+        /* The site nav, rebuilt in this page's own CSS. plans.html loads
+           neither Bootstrap nor style.css, and pulling both in for one strip
+           of links would cost more than it is worth — so the links are
+           reproduced here and must be kept in step with the other pages. */
+        .nav{display:flex;align-items:center;gap:22px;margin-left:auto}
+        .nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap;
+            padding:6px 0;border-bottom:2px solid transparent}
+        .nav a:hover{color:var(--gold)}
+        .nav a.on{color:var(--gold);border-bottom-color:var(--gold)}
+        .signin{background:var(--ink);color:#fff !important;padding:10px 20px;border-radius:10px;
+            font-weight:700;border-bottom:0 !important}
+        .signin:hover{color:#fff !important;opacity:.9}
+        .navtoggle{display:none;margin-left:auto;background:none;border:0;font-size:1.3rem;color:var(--ink);cursor:pointer}
+        @media(max-width:900px){
+            .navtoggle{display:block}
+            .nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;
+                align-items:stretch;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);
+                box-shadow:0 14px 26px rgba(21,62,63,.08)}
+            .nav.open{display:flex}
+            .nav a{padding:13px 0;border-bottom:1px solid var(--line)}
+            .nav a.on{border-bottom-color:var(--line)}
+            .signin{margin-top:12px;text-align:center}
+        }
         .hero{text-align:center;padding:48px 0 10px}
         .hero h1{font-size:2.1rem;margin:0 0 10px;letter-spacing:-.5px}
         .hero p{color:var(--muted);margin:0;font-size:1.02rem;line-height:1.6}
@@ -85,7 +107,19 @@
 <header>
     <div class="wrap">
         <a href="/"><img src="images/tapify-logo-green.png" alt="Tapify"></a>
-        <a class="back" href="/login"><i class="fas fa-right-to-bracket"></i> Sign in</a>
+        <button class="navtoggle" id="navtoggle" aria-label="Menu" aria-expanded="false">
+            <i class="fas fa-bars"></i>
+        </button>
+        <nav class="nav" id="sitenav">
+            <a href="/">Home</a>
+            <a href="/services">Services</a>
+            <a href="/website-demos">Website Demo</a>
+            <a href="/plans" class="on">Pricing</a>
+            <a href="/businesses">Our Network</a>
+            <a href="/careers">Careers</a>
+            <a href="/contact">Contact</a>
+            <a href="/login" class="signin"><i class="fas fa-user"></i> Sign In</a>
+        </nav>
     </div>
 </header>
 
@@ -326,6 +360,16 @@ document.getElementById('buyForm').addEventListener('submit', async e => {
         btn.disabled = false;
         btn.innerHTML = original;
     }
+});
+
+
+/* Mobile menu. The nav collapses under 900px, where the links would
+   otherwise push the logo off the row. */
+const navToggle = document.getElementById('navtoggle');
+const siteNav = document.getElementById('sitenav');
+navToggle.addEventListener('click', () => {
+    const open = siteNav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 });
 
 render();
