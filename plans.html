@@ -141,7 +141,7 @@
                 <span class="pp-amt" id="priceAmt">₹9,999</span>
                 <span class="pp-per" id="pricePer">/ year</span>
             </div>
-            <div class="pp-gst">plus 18% GST</div>
+            <div class="pp-gst" id="gstNote">plus 18% GST</div>
             <div class="pp-saving" id="saving"></div>
 
             <div class="pp-bill">
@@ -154,7 +154,7 @@
                     <span id="billSetup">₹1,999</span>
                 </div>
                 <div class="pp-row">
-                    <span class="pp-lbl">GST 18%</span>
+                    <span class="pp-lbl" id="gstLbl">GST 18%</span>
                     <span id="billGst">₹2,159.64</span>
                 </div>
                 <div class="pp-row pp-total">
@@ -311,18 +311,38 @@ function render() {
     document.getElementById('billPlan').textContent  = inr(plan);
     document.getElementById('billSetup').textContent = inr(SETUP);
     document.getElementById('billGst').textContent   = inr(gst);
+
+    // Rate and amount from the same source, so they cannot disagree.
+    const pct = Math.round(GST * 10000) / 100;
+    document.getElementById('gstLbl').textContent  = pct ? 'GST ' + pct + '%' : 'GST';
+    document.getElementById('gstNote').textContent = pct ? 'plus ' + pct + '% GST' : 'no GST';
     document.getElementById('billTotal').textContent = inr(today);
 
     document.getElementById('billAfter').textContent =
-        'Then ' + inr(later) + ' ' + (cycle === 'yearly' ? 'a year' : 'a month') + ', GST included. Cancel any time.';
+        'Then ' + inr(later) + ' ' + (cycle === 'yearly' ? 'a year' : 'a month')
+        + (GST > 0 ? ', GST included' : '') + '. Cancel any time.';
 
     // The real saving, computed rather than asserted: 12 months at the monthly
     // price against one year up front.
     const save = PRICE.monthly * 12 - PRICE.yearly;
-    document.getElementById('savetag').textContent = 'SAVE ' + inr(save);
-    document.getElementById('saving').textContent = cycle === 'yearly'
-        ? 'You save ' + inr(save) + ' against paying monthly.'
-        : 'Pay yearly and save ' + inr(save) + '.';
+    const tag = document.getElementById('savetag');
+    const line = document.getElementById('saving');
+
+    // Only claim a saving when there is one. Prices come from the server now,
+    // and nothing guarantees twelve months cost more than a year up front --
+    // when they did not, this advertised "SAVE -₹9,987", which is worse than
+    // saying nothing at all.
+    if (save > 0) {
+        tag.textContent = 'SAVE ' + inr(save);
+        tag.style.display = '';
+        line.textContent = cycle === 'yearly'
+            ? 'You save ' + inr(save) + ' against paying monthly.'
+            : 'Pay yearly and save ' + inr(save) + '.';
+    } else {
+        tag.textContent = '';
+        tag.style.display = 'none';
+        line.textContent = '';
+    }
 
     document.getElementById('buyLabel').textContent = 'Pay ' + inr(today);
 }
