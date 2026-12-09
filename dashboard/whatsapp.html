@@ -113,6 +113,35 @@
         .bc-list { max-height: 320px; overflow-y: auto; border: 1px solid #eef0f3; border-radius: 11px; }
         .bc-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #f7f8fa; font-size: .83rem; }
         .bc-row:last-child { border-bottom: 0; }
+
+        /* ── labels ─────────────────────────────────────────────────────── */
+        /* Colour comes from the label itself, inline, so a chip cannot be
+           styled here without knowing every colour a customer might pick. */
+        .wa-chip { display: inline-block; font-size: .68rem; font-weight: 700; line-height: 1;
+            padding: 4px 7px; border-radius: 999px; border: 1px solid; margin: 3px 4px 0 0; }
+        .wa-chip b { cursor: pointer; margin-left: 3px; opacity: .65; font-weight: 700; }
+        .wa-chip b:hover { opacity: 1; }
+        .wa-labelstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+            padding: 7px 14px; border-bottom: 1px solid #eef0f3; background: #fcfcfd; }
+        .wa-label-add { background: none; border: 1px dashed #cbd5e1; color: #475569; cursor: pointer;
+            font: inherit; font-size: .7rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; margin-top: 3px; }
+        .wa-label-add:hover { border-color: #25d366; color: #15803d; }
+        .wa-label-menu { padding: 10px 14px; border-bottom: 1px solid #eef0f3; background: #fff; }
+        .wa-label-opt { display: flex; align-items: center; gap: 8px; font-size: .8rem; padding: 5px 0; cursor: pointer; }
+        .wa-label-opt .sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+        .wa-label-opt .ct { margin-left: auto; color: #9ca3af; font-size: .72rem; font-weight: 600; }
+        .wa-label-new { display: flex; gap: 7px; margin-top: 9px; }
+        .wa-label-new .bot-input { margin: 0; flex: 1; }
+
+        .bc-labels { border: 1px solid #e8eaee; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fcfcfd; }
+        .bc-labels-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; font-size: .84rem; }
+        .bc-labels-head .bc-note { margin: 0; }
+        .bc-label-row { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: .83rem; cursor: pointer; }
+        .bc-label-row .sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+        .bc-label-row .nm { font-weight: 600; color: #1a2035; }
+        .bc-label-row .ct { margin-left: auto; color: #9ca3af; font-size: .74rem; font-weight: 600; }
+        .bc-label-del { background: none; border: 0; color: #cbd5e1; cursor: pointer; padding: 2px 4px; font-size: .74rem; }
+        .bc-label-del:hover { color: #dc2626; }
         .bc-row .nm { flex: 1; color: #1a2035; font-weight: 600; }
         .bc-row .ph { color: #9ca3af; font-size: .76rem; }
         .bc-row .tag { background: #eef2ff; color: #4338ca; border-radius: 5px; padding: 1px 6px; font-size: .66rem; font-weight: 700; }
@@ -340,6 +369,25 @@ let health = null;
 // Send-code buttons to the 6-digit box.
 let otp = { sent: false, busy: false, msg: '', err: false };
 let credit = { busy: false, msg: '', err: false };
+
+// Labels: the customer's own grouping of their chats. Kept in one list for
+// the whole page -- the inbox needs it to draw chips, and the broadcast
+// needs it to pick an audience, and refetching per view made the chips
+// flicker on every poll.
+let labels = [], labelBusy = false, labelMsg = '', labelErr = false, labelPickerFor = null;
+
+async function loadLabels() {
+    try { labels = await api('labels') || []; } catch (_) { labels = []; }
+}
+
+/** The labels one chat belongs to. */
+function labelsFor(phone) {
+    return labels.filter(l => (l.phones || []).includes(phone));
+}
+
+function labelChip(l, extra = '') {
+    return `<span class="wa-chip" style="background:${esc(l.color)}1a;color:${esc(l.color)};border-color:${esc(l.color)}55">${esc(l.name)}${extra}</span>`;
+}
 
 document.addEventListener('DOMContentLoaded', boot);
 window.addEventListener('beforeunload', () => clearInterval(pollTimer));
@@ -926,7 +974,7 @@ function renderInbox() {
 function showInbox() {
     clearInterval(pollTimer);
     renderInbox();
-    loadConvos();
+    loadLabels().then(loadConvos);
     paintCostStrip();                            // from cache, so it never flashes
     loadPricing();
     pollTimer = setInterval(refresh, POLL_MS);
@@ -952,6 +1000,7 @@ async function loadConvos() {
         <div class="wa-convo-main">
           <div class="wa-convo-name">${esc(c.name || c.phone)}</div>
           <div class="wa-convo-last">${c.lastDirection === 'out' ? '<i class="fas fa-reply" style="font-size:.7rem"></i> ' : ''}${esc(c.lastMessage || '')}</div>
+          ${labelsFor(c.phone).map(l => labelChip(l)).join('')}
         </div>
         ${c.unread ? `<span class="wa-badge">${c.unread}</span>` : ''}
       </div>`).join('');
@@ -975,6 +1024,7 @@ async function openThread(phone) {
 
     pane.innerHTML = `
       <div class="wa-panel-head">${esc(msgs[0]?.name || phone)}</div>
+      <div id="threadLabels">${threadLabelsHtml(phone)}</div>
       <div class="wa-msgs" id="msgs">${msgs.map(renderMsg).join('') || '<div class="empty-state">No messages</div>'}</div>
       <div class="wa-compose">
         ${open ? '' : `<div class="wa-window">
@@ -1623,6 +1673,124 @@ async function tplDelete(name) {
     }
 }
 
+/* ── labels ────────────────────────────────────────────────────────────── */
+
+/** The swatches a new label can take. Fixed, so a chip is always readable. */
+const LABEL_COLORS = ['#25d366', '#0ea5e9', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899', '#64748b'];
+
+async function labelCreate(name, color) {
+    name = String(name || '').trim();
+    if (!name) { labelMsg = 'Give the label a name.'; labelErr = true; return false; }
+    labelBusy = true; labelMsg = ''; labelErr = false;
+    try {
+        await api('label-create', { method: 'POST', body: { name, color } });
+        await loadLabels();
+        labelMsg = `Label "${name}" created.`; labelErr = false;
+        return true;
+    } catch (e) {
+        labelMsg = e.message; labelErr = true;
+        return false;
+    } finally { labelBusy = false; }
+}
+
+async function labelDelete(id) {
+    const l = labels.find(x => x.id === id);
+    if (!l) return;
+    // Worth a confirm: the grouping is gone and rebuilding it means tagging
+    // every chat again. The chats themselves are untouched, which is what the
+    // wording says, so nobody fears losing conversations.
+    if (!confirm(`Delete the label "${l.name}"? Your chats and messages are not affected.`)) return;
+    try {
+        await api('label-delete', { method: 'DELETE', qs: '&id=' + encodeURIComponent(id) });
+        await loadLabels();
+        labelMsg = `Label "${l.name}" deleted.`; labelErr = false;
+    } catch (e) { labelMsg = e.message; labelErr = true; }
+}
+
+async function labelAddChat(id, phone) {
+    try {
+        await api('label-add-chat', { method: 'POST', qs: '&id=' + encodeURIComponent(id), body: { phone } });
+        await loadLabels();
+    } catch (e) { alert(e.message); }
+}
+
+async function labelRemoveChat(id, phone) {
+    try {
+        await api('label-remove-chat', {
+            method: 'DELETE',
+            qs: '&id=' + encodeURIComponent(id) + '&phone=' + encodeURIComponent(phone),
+        });
+        await loadLabels();
+    } catch (e) { alert(e.message); }
+}
+
+/**
+ * Toggle the open chat in or out of a label, then redraw.
+ *
+ * The list and the thread header both show labels, so both are repainted --
+ * otherwise a chip added in the thread would not appear beside the chat until
+ * the next poll.
+ */
+async function labelToggleChat(id, phone, on) {
+    if (on) await labelAddChat(id, phone); else await labelRemoveChat(id, phone);
+    paintThreadLabels(phone);
+    loadConvos();
+}
+
+function toggleLabelPicker(phone) {
+    labelPickerFor = labelPickerFor === phone ? null : phone;
+    paintThreadLabels(phone);
+}
+
+/** Repaint just the label strip in the thread header. */
+function paintThreadLabels(phone) {
+    const host = document.getElementById('threadLabels');
+    if (host) host.innerHTML = threadLabelsHtml(phone);
+}
+
+function threadLabelsHtml(phone) {
+    const mine = labelsFor(phone);
+    const open = labelPickerFor === phone;
+    return `
+      <div class="wa-labelstrip">
+        ${mine.map(l => labelChip(l,
+            ` <b onclick="labelToggleChat('${esc(l.id)}','${esc(phone)}',false)" title="Remove">&times;</b>`)).join('')}
+        <button class="wa-label-add" onclick="toggleLabelPicker('${esc(phone)}')">
+          <i class="fas fa-tag"></i> ${mine.length ? 'Edit labels' : 'Add label'}
+        </button>
+      </div>
+      ${open ? `<div class="wa-label-menu">
+        ${labels.length ? labels.map(l => {
+          const on = (l.phones || []).includes(phone);
+          return `<label class="wa-label-opt">
+            <input type="checkbox" ${on ? 'checked' : ''}
+                   onchange="labelToggleChat('${esc(l.id)}','${esc(phone)}', this.checked)">
+            <span class="sw" style="background:${esc(l.color)}"></span>
+            <span>${esc(l.name)}</span><span class="ct">${l.count}</span>
+          </label>`;
+        }).join('') : '<p class="sub" style="margin:0 0 8px">No labels yet. Create one below.</p>'}
+        <div class="wa-label-new">
+          <input id="newLabelName" class="bot-input" placeholder="New label name" maxlength="40">
+          <button class="btn-add" onclick="labelCreateFromThread('${esc(phone)}')">Create</button>
+        </div>
+        ${labelMsg ? `<p class="bc-note ${labelErr ? 'err' : ''}">${esc(labelMsg)}</p>` : ''}
+      </div>` : ''}`;
+}
+
+async function labelCreateFromThread(phone) {
+    const box = document.getElementById('newLabelName');
+    const name = box ? box.value : '';
+    // Colour cycles through the fixed set, so a customer making several in a
+    // row gets distinguishable chips without being asked to pick a colour.
+    const color = LABEL_COLORS[labels.length % LABEL_COLORS.length];
+    if (await labelCreate(name, color)) {
+        const made = labels.find(l => l.name === name.trim());
+        if (made) await labelAddChat(made.id, phone);   // the obvious next step
+        loadConvos();
+    }
+    paintThreadLabels(phone);
+}
+
 /* ── broadcast ─────────────────────────────────────────────────────────── */
 /*
  * Bulk template send. TEMPLATES ONLY: free text is deliverable only inside a
@@ -1632,7 +1800,7 @@ async function tplDelete(name) {
  * inputs here start at {{2}}. Numbering them from 1 would put every value in
  * the wrong placeholder.
  */
-let bcTpls = [], bcTpl = '', bcExtras = [], bcPeople = [], bcPicked = {}, bcRuns = [], bcNote = '', bcErr = false, bcTimer = null;
+let bcTpls = [], bcTpl = '', bcExtras = [], bcPeople = [], bcPicked = {}, bcRuns = [], bcNote = '', bcErr = false, bcTimer = null, bcLabels = {};
 // The header file for a media template: { id, kind, filename } once uploaded.
 let bcMedia = null, bcMediaNote = '', bcMediaErr = false;
 // Held in state for the same reason the greeting fields are: any re-render
@@ -1756,6 +1924,23 @@ function renderBroadcast() {
         <h3>2. Choose who receives it</h3>
         <p class="sub">People who have messaged you, plus anyone you add. Excel, CSV or a <b>.vcf</b> contacts export from your phone. Up to ${BC_MAX} per broadcast.</p>
 
+        ${labels.length ? `
+          <div class="bc-labels">
+            <div class="bc-labels-head"><b>Send to a label</b>
+              <span class="bc-note">Tick a label to select everyone in it.</span></div>
+            ${labels.map(l => `
+              <label class="bc-label-row">
+                <input type="checkbox" ${bcLabels[l.id] ? 'checked' : ''}
+                       onchange="bcToggleLabel('${esc(l.id)}', this.checked)">
+                <span class="sw" style="background:${esc(l.color)}"></span>
+                <span class="nm">${esc(l.name)}</span>
+                <span class="ct">${l.count} ${l.count === 1 ? 'chat' : 'chats'}</span>
+                <button class="bc-label-del" title="Delete label"
+                        onclick="event.preventDefault(); labelDelete('${esc(l.id)}').then(renderBroadcast)">
+                  <i class="fas fa-trash"></i></button>
+              </label>`).join('')}
+          </div>` : `<p class="sub">You have no labels yet. Open a chat in the Inbox and tag it to build one.</p>`}
+
         <div class="bc-drop">
           <label class="bc-pick">
             Upload Excel or CSV
@@ -1815,6 +2000,53 @@ function bcPickTpl(name) {
     bcMedia = null; bcMediaNote = ''; bcMediaErr = false;
     renderBroadcast();
 }
+/**
+ * Tick a label to put everyone in it into the recipient list.
+ *
+ * The chats are merged into bcPeople rather than sent as a label id, so the
+ * customer can see exactly who will receive the message and drop individuals
+ * before sending -- which they cannot do if the audience is only resolved on
+ * the server. It also lets two labels be combined, deduped by phone.
+ *
+ * Unticking removes only the people that label put there AND that no other
+ * ticked label still claims; anyone uploaded or typed in by hand stays.
+ */
+function bcToggleLabel(id, on) {
+    const label = labels.find(l => l.id === id);
+    if (!label) return;
+    if (on) bcLabels[id] = true; else delete bcLabels[id];
+
+    if (on) {
+        const known = new Map(convos.map(c => [c.phone, c.name]));
+        const have = new Set(bcPeople.map(p => p.phone));
+        for (const phone of label.phones || []) {
+            if (!have.has(phone)) {
+                bcPeople.push({ phone, name: known.get(phone) || '', fromLabel: true });
+                have.add(phone);
+            }
+            bcPicked[phone] = true;
+        }
+    } else {
+        const stillClaimed = new Set();
+        for (const other of labels) {
+            if (other.id !== id && bcLabels[other.id]) (other.phones || []).forEach(p => stillClaimed.add(p));
+        }
+        for (const phone of label.phones || []) {
+            if (stillClaimed.has(phone)) continue;
+            delete bcPicked[phone];
+            // Only drop the row if this label is what added it.
+            const idx = bcPeople.findIndex(p => p.phone === phone && p.fromLabel);
+            if (idx >= 0) bcPeople.splice(idx, 1);
+        }
+    }
+
+    if (bcSelected().length > BC_MAX) {
+        bcNote = `A broadcast reaches at most ${BC_MAX} people. Untick a label or clear some names.`;
+        bcErr = true;
+    }
+    renderBroadcast();
+}
+
 function bcPick(phone, on) { if (on) bcPicked[phone] = true; else delete bcPicked[phone]; renderBroadcastMsgOnly(); }
 function bcToggleAll() {
     if (bcSelected().length === bcPeople.length) bcPicked = {};

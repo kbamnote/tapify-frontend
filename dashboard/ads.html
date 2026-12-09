@@ -201,6 +201,13 @@
     let genders = [];        // [] = everyone, [1] = men, [2] = women
     let cities = [], interests = [], locales = [];
     let broaden = false;
+    let pageFans = false;                 // target people who already like the Page
+    let pacing = 'lifetime';              // 'lifetime' = spend freely, 'daily' = even per day
+    // Business hours. Default Mon-Sat 09:00-19:00, which is the working week for
+    // most of the shops using this; off by default so nothing changes for anyone
+    // who does not open the card.
+    let hours = { enabled: false, days: [1, 2, 3, 4, 5, 6], start: '09:00', end: '19:00' };
+    const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 
     const GENDERS = [[0, 'Everyone'], [1, 'Men'], [2, 'Women']];
     const RADII = [10, 25, 40, 80];
@@ -447,7 +454,34 @@
             + '<div><label class="lbl">Run for (days)</label>'
             + '<input class="inp" id="days" type="number" min="1" max="30" value="' + days
             + '" oninput="setDays(this.value)"></div></div>'
-            + '<p class="hint" id="minhint" style="margin:10px 0 0">' + minHintText() + '</p></div>'
+            + '<p class="hint" id="minhint" style="margin:10px 0 0">' + minHintText() + '</p>'
+
+            + '<label class="lbl" style="margin-top:18px">How to spend it</label>'
+            + '<div class="chips">'
+            + [['lifetime', 'However works best'], ['daily', 'Evenly each day']].map(o =>
+                '<button class="chip ' + (pacing === o[0] ? 'on' : '') + '" onclick="setPacing(&quot;' + o[0] + '&quot;)">'
+                + esc(o[1]) + '</button>').join('')
+            + '</div>'
+            + '<p class="hint" id="pacehint" style="margin:8px 0 0">' + paceHintText() + '</p></div>'
+
+            + '<div class="card"><h3>When should it run?</h3>'
+            + '<label class="lbl" style="text-transform:none; font-size:.82rem; color:#22333b; letter-spacing:0">'
+            + '<input type="checkbox" ' + (hours.enabled ? 'checked' : '')
+            + ' onchange="setHours(this.checked)" style="margin-right:7px">'
+            + 'Only run during my business hours</label>'
+            + '<p class="hint">Off means the ad runs around the clock, including overnight.</p>'
+            + '<div id="hrs" style="' + (hours.enabled ? '' : 'display:none') + '">'
+            + '<label class="lbl">Days</label><div class="chips">'
+            + DAYS.map(d => '<button class="chip ' + (hours.days.includes(d[0]) ? 'on' : '')
+                + '" onclick="toggleDay(' + d[0] + ')">' + esc(d[1]) + '</button>').join('')
+            + '</div>'
+            + '<div class="row" style="margin-top:12px">'
+            + '<div><label class="lbl">Opens</label><input class="inp" type="time" value="' + attr(hours.start)
+            + '" onchange="hours.start = this.value"></div>'
+            + '<div><label class="lbl">Closes</label><input class="inp" type="time" value="' + attr(hours.end)
+            + '" onchange="hours.end = this.value"></div></div>'
+            + '<p class="hint" style="margin:10px 0 0">Times are Indian Standard Time.</p>'
+            + '</div></div>'
 
             + '<div class="card"><h3>Who should see it</h3>'
             + '<p class="hint">Leave the cities empty to show it across India.</p>'
@@ -485,6 +519,14 @@
 
             + '<label class="lbl" style="margin-top:18px; text-transform:none; font-size:.82rem; '
             + 'color:#22333b; letter-spacing:0">'
+            + '<input type="checkbox" ' + (pageFans ? 'checked' : '')
+            + ' onchange="pageFans = this.checked" style="margin-right:7px">'
+            + 'Only show it to people who already like my Page</label>'
+            + '<p class="hint" style="margin:6px 0 0">Cheaper and warmer, but a much smaller audience. '
+            + 'Leave it off to reach new people.</p>'
+
+            + '<label class="lbl" style="margin-top:14px; text-transform:none; font-size:.82rem; '
+            + 'color:#22333b; letter-spacing:0">'
             + '<input type="checkbox" ' + (broaden ? 'checked' : '')
             + ' onchange="broaden = this.checked" style="margin-right:7px">'
             + 'Let Facebook widen the audience if it finds better results</label></div>'
@@ -499,13 +541,44 @@
         return 'Minimum for ' + days + ' day' + plural(days) + ': &#8377;' + minBudget()
              + '. Facebook has a daily minimum, so a longer run needs a bigger total.';
     }
-    function setBudget(v) { budget = Math.max(0, parseInt(v, 10) || 0); }
+    function setBudget(v) {
+        budget = Math.max(0, parseInt(v, 10) || 0);
+        paintPaceHint();
+    }
+    function paintPaceHint() {
+        const h = document.getElementById('pacehint');
+        if (h) h.innerHTML = paceHintText();
+    }
     function setDays(v) {
         days = Math.max(1, Math.min(30, parseInt(v, 10) || 1));
         const h = document.getElementById('minhint');
         if (h) h.innerHTML = minHintText();
+        paintPaceHint();
     }
     function setGender(v) { genders = v === 0 ? [] : [v]; renderBoost(document.getElementById('pane')); }
+
+    function paceHintText() {
+        return pacing === 'daily'
+            ? 'Facebook spends about &#8377;' + Math.floor(budget / Math.max(1, days))
+              + ' a day. Steadier, and easier to judge day by day.'
+            : 'Facebook spends more on the days it expects the best results. '
+              + 'Usually reaches more people for the same money.';
+    }
+    /* Full re-render, like setGender: the chosen chip and the hint both change. */
+    function setPacing(v) {
+        pacing = v;
+        renderBoost(document.getElementById('pane'));
+    }
+    function setHours(on) {
+        hours.enabled = on;
+        const box = document.getElementById('hrs');
+        if (box) box.style.display = on ? '' : 'none';
+    }
+    function toggleDay(d) {
+        const i = hours.days.indexOf(d);
+        if (i >= 0) hours.days.splice(i, 1); else hours.days.push(d);
+        renderBoost(document.getElementById('pane'));
+    }
 
     async function loadPosts() {
         const box = document.getElementById('posts');
@@ -612,6 +685,14 @@
         if (busy) return;
         const err = document.getElementById('berr');
         if (!postId) { err.innerHTML = '<div class="err">Pick a post first.</div>'; return; }
+        if (hours.enabled && !hours.days.length) {
+            err.innerHTML = '<div class="err">Pick at least one day for the ad to run.</div>';
+            return;
+        }
+        if (hours.enabled && hours.end <= hours.start) {
+            err.innerHTML = '<div class="err">The closing time must be after the opening time.</div>';
+            return;
+        }
         if (budget < minBudget()) {
             err.innerHTML = '<div class="err">For ' + days + ' day' + plural(days)
                           + ' the minimum budget is &#8377;' + minBudget() + '.</div>';
@@ -621,6 +702,7 @@
            live, so it names the amount and the length rather than asking
            "are you sure?". */
         if (!confirm('Boost this post for ₹' + budget + ' over ' + days + ' day' + plural(days) + '?\n\n'
+                   + (hours.enabled ? 'It runs ' + hours.start + ' to ' + hours.end + ' on the days you picked. ' : '')
                    + 'This takes the budget plus the commission from your Tapify wallet and starts the ad.')) {
             return;
         }
@@ -635,6 +717,8 @@
                 post_id: postId,
                 budget_inr: budget,
                 duration_days: days,
+                budget_mode: pacing,
+                business_hours: hours.enabled ? hours : null,
                 targeting: {
                     age_min: ageMin,
                     age_max: ageMax,
@@ -642,6 +726,7 @@
                     cities: cities.map(c => ({ key: c.key, radius: c.radius })),
                     interests: interests.map(x => ({ id: x.id, name: x.name })),
                     locales: locales.map(x => x.key),
+                    page_fans: pageFans ? 1 : 0,
                     advantage_audience: broaden ? 1 : 0,
                 },
             });
