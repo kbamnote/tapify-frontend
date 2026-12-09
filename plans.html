@@ -8,169 +8,163 @@
     <link rel="canonical" href="https://www.tapify.co.in/plans">
     <link rel="icon" type="image/png" href="images/tapify-logo-green.png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
     <style>
         :root { --ink:#153e3f; --ink2:#264d4e; --gold:#d19a66; --bg:#f6eee6; --muted:#5b7d7e; --line:#e3dad0 }
         *{box-sizing:border-box}
         body{margin:0;font-family:Poppins,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-        .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
-        header{padding:16px 0;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
-        header .wrap{display:flex;align-items:center;gap:18px}
+        .pp-wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+        /* style.css supplies the navbar; this only clears the fixed bar. */
+        body{padding-top:84px}
+        header .pp-wrap{display:flex;align-items:center;gap:18px}
         header img{height:38px}
         /* The site nav, rebuilt in this page's own CSS. plans.html loads
            neither Bootstrap nor style.css, and pulling both in for one strip
            of links would cost more than it is worth — so the links are
            reproduced here and must be kept in step with the other pages. */
-        .nav{display:flex;align-items:center;gap:22px;margin-left:auto}
-        .nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap;
-            padding:6px 0;border-bottom:2px solid transparent}
-        .nav a:hover{color:var(--gold)}
-        .nav a.on{color:var(--gold);border-bottom-color:var(--gold)}
-        .signin{background:var(--ink);color:#fff !important;padding:10px 20px;border-radius:10px;
-            font-weight:700;border-bottom:0 !important}
-        .signin:hover{color:#fff !important;opacity:.9}
-        .navtoggle{display:none;margin-left:auto;background:none;border:0;font-size:1.3rem;color:var(--ink);cursor:pointer}
-        @media(max-width:900px){
-            .navtoggle{display:block}
-            .nav{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;
-                align-items:stretch;gap:0;padding:8px 20px 16px;border-bottom:1px solid var(--line);
-                box-shadow:0 14px 26px rgba(21,62,63,.08)}
-            .nav.open{display:flex}
-            .nav a{padding:13px 0;border-bottom:1px solid var(--line)}
-            .nav a.on{border-bottom-color:var(--line)}
-            .signin{margin-top:12px;text-align:center}
-        }
-        .hero{text-align:center;padding:48px 0 10px}
-        .hero h1{font-size:2.1rem;margin:0 0 10px;letter-spacing:-.5px}
-        .hero p{color:var(--muted);margin:0;font-size:1.02rem;line-height:1.6}
+        .pp-hero{text-align:center;padding:48px 0 10px}
+        .pp-hero h1{font-size:2.1rem;margin:0 0 10px;letter-spacing:-.5px}
+        .pp-hero p{color:var(--muted);margin:0;font-size:1.02rem;line-height:1.6}
 
-        .toggle{display:flex;gap:6px;background:rgba(21,62,63,.07);border-radius:14px;padding:5px;margin:28px auto 6px;max-width:330px}
-        .toggle button{flex:1;padding:11px 8px;border:0;background:transparent;border-radius:10px;cursor:pointer;
+        .pp-toggle{display:flex;gap:6px;background:rgba(21,62,63,.07);border-radius:14px;padding:5px;margin:28px auto 6px;max-width:330px}
+        .pp-toggle button{flex:1;padding:11px 8px;border:0;background:transparent;border-radius:10px;cursor:pointer;
             font-family:inherit;font-weight:700;font-size:.92rem;color:var(--muted)}
-        .toggle button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(21,62,63,.08)}
-        .savetag{display:block;font-size:.66rem;color:var(--gold);font-weight:800;letter-spacing:.4px;margin-top:2px}
+        .pp-toggle button.pp-on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(21,62,63,.08)}
+        .pp-savetag{display:block;font-size:.66rem;color:var(--gold);font-weight:800;letter-spacing:.4px;margin-top:2px}
 
-        .panel{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;padding:26px 0 56px;align-items:start}
+        .pp-panel{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;padding:26px 0 56px;align-items:start}
         @media(max-width:860px){ .panel{grid-template-columns:1fr} }
 
-        .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;position:relative}
-        .card.feat{border-color:var(--gold);border-width:2px;box-shadow:0 12px 34px rgba(209,154,102,.18)}
-        .ribbon{position:absolute;top:0;right:20px;background:var(--gold);color:#fff;font-size:.62rem;font-weight:800;
+        .pp-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;position:relative}
+        .pp-card.pp-feat{border-color:var(--gold);border-width:2px;box-shadow:0 12px 34px rgba(209,154,102,.18)}
+        .pp-ribbon{position:absolute;top:0;right:20px;background:var(--gold);color:#fff;font-size:.62rem;font-weight:800;
             letter-spacing:.8px;padding:5px 10px;border-radius:0 0 8px 8px}
-        .pname{font-size:1.25rem;font-weight:800;margin:0}
-        .blurb{color:var(--muted);font-size:.9rem;line-height:1.55;margin:8px 0 0}
-        .price{display:flex;align-items:baseline;gap:6px;margin-top:18px}
-        .price .amt{font-size:2.4rem;font-weight:800;letter-spacing:-1px}
-        .price .per{color:var(--muted);font-weight:600;font-size:.95rem}
-        .gst{color:var(--muted);font-size:.8rem;margin-top:3px}
-        .saving{color:var(--ink2);font-size:.84rem;font-weight:600;margin-top:8px;line-height:1.5}
+        .pp-pname{font-size:1.25rem;font-weight:800;margin:0}
+        .pp-blurb{color:var(--muted);font-size:.9rem;line-height:1.55;margin:8px 0 0}
+        .pp-price{display:flex;align-items:baseline;gap:6px;margin-top:18px}
+        .pp-price .pp-amt{font-size:2.4rem;font-weight:800;letter-spacing:-1px}
+        .pp-price .pp-per{color:var(--muted);font-weight:600;font-size:.95rem}
+        .pp-gst{color:var(--muted);font-size:.8rem;margin-top:3px}
+        .pp-saving{color:var(--ink2);font-size:.84rem;font-weight:600;margin-top:8px;line-height:1.5}
 
         /* The money, itemised. A one-time setup fee that only appears on the
            gateway screen is how a customer decides they have been tricked. */
-        .bill{margin-top:20px;padding:16px 18px;border-radius:13px;background:rgba(21,62,63,.045);
+        .pp-bill{margin-top:20px;padding:16px 18px;border-radius:13px;background:rgba(21,62,63,.045);
             border:1px solid rgba(21,62,63,.09)}
-        .bill .row{display:flex;justify-content:space-between;gap:12px;font-size:.89rem;padding:5px 0;color:var(--ink2)}
-        .bill .row.total{border-top:1px dashed rgba(21,62,63,.22);margin-top:8px;padding-top:11px;
+        .pp-bill .pp-row{display:flex;justify-content:space-between;gap:12px;font-size:.89rem;padding:5px 0;color:var(--ink2)}
+        .pp-bill .pp-row.pp-total{border-top:1px dashed rgba(21,62,63,.22);margin-top:8px;padding-top:11px;
             font-weight:800;font-size:1rem;color:var(--ink)}
-        .bill .row span.lbl small{display:block;color:var(--muted);font-size:.74rem;font-weight:500;margin-top:1px}
-        .bill .after{color:var(--muted);font-size:.78rem;margin:10px 0 0;line-height:1.5}
+        .pp-bill .pp-row span.pp-lbl small{display:block;color:var(--muted);font-size:.74rem;font-weight:500;margin-top:1px}
+        .pp-bill .pp-after{color:var(--muted);font-size:.78rem;margin:10px 0 0;line-height:1.5}
 
-        .inc{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
-        .inc h4{margin:0 0 10px;font-size:.7rem;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
-        .inc ul{list-style:none;margin:0;padding:0;columns:2;column-gap:18px}
+        .pp-inc{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+        .pp-inc h4{margin:0 0 10px;font-size:.7rem;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
+        .pp-inc ul{list-style:none;margin:0;padding:0;columns:2;column-gap:18px}
         @media(max-width:600px){ .inc ul{columns:1} }
-        .inc li{display:flex;gap:9px;font-size:.87rem;line-height:1.5;margin-bottom:7px;break-inside:avoid}
-        .inc li i{color:var(--gold);font-size:.78rem;margin-top:4px}
+        .pp-inc li{display:flex;gap:9px;font-size:.87rem;line-height:1.5;margin-bottom:7px;break-inside:avoid}
+        .pp-inc li i{color:var(--gold);font-size:.78rem;margin-top:4px}
 
-        .form h3{margin:0 0 4px;font-size:1.08rem}
-        .form p.sub{color:var(--muted);font-size:.86rem;margin:0 0 18px;line-height:1.5}
-        .f{margin-bottom:13px}
-        .f label{display:block;font-size:.78rem;font-weight:700;color:var(--ink2);margin-bottom:5px}
-        .f input{width:100%;height:48px;padding:0 14px;border:1.5px solid rgba(21,62,63,.14);border-radius:11px;
+        .pp-form h3{margin:0 0 4px;font-size:1.08rem}
+        .pp-form p.pp-sub{color:var(--muted);font-size:.86rem;margin:0 0 18px;line-height:1.5}
+        .pp-f{margin-bottom:13px}
+        .pp-f label{display:block;font-size:.78rem;font-weight:700;color:var(--ink2);margin-bottom:5px}
+        .pp-f input{width:100%;height:48px;padding:0 14px;border:1.5px solid rgba(21,62,63,.14);border-radius:11px;
             font-family:inherit;font-size:.93rem;color:var(--ink);background:#fff}
-        .f input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(21,62,63,.07)}
-        .buy{margin-top:8px;width:100%;padding:15px;border:0;border-radius:11px;background:var(--ink);color:#fff;
+        .pp-f input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(21,62,63,.07)}
+        .pp-buy{margin-top:8px;width:100%;padding:15px;border:0;border-radius:11px;background:var(--ink);color:#fff;
             font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer}
-        .buy:disabled{opacity:.55;cursor:default}
-        .secure{color:var(--muted);font-size:.76rem;text-align:center;margin:12px 0 0;line-height:1.5}
+        .pp-buy:disabled{opacity:.55;cursor:default}
+        .pp-secure{color:var(--muted);font-size:.76rem;text-align:center;margin:12px 0 0;line-height:1.5}
 
-        .notice{max-width:760px;margin:0 auto;padding:14px 16px;border-radius:12px;font-size:.9rem;line-height:1.55}
-        .n-info{background:rgba(21,62,63,.07);border:1px solid rgba(21,62,63,.18)}
-        .n-ok{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.32);color:#157f3c}
-        .n-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.34);color:#b42318}
-        .foot{color:var(--muted);font-size:.82rem;line-height:1.6;text-align:center;padding:0 0 50px}
-        @media(max-width:600px){ .hero h1{font-size:1.7rem} .price .amt{font-size:2rem} }
+        .pp-notice{max-width:760px;margin:0 auto;padding:14px 16px;border-radius:12px;font-size:.9rem;line-height:1.55}
+        .pp-n-info{background:rgba(21,62,63,.07);border:1px solid rgba(21,62,63,.18)}
+        .pp-n-ok{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.32);color:#157f3c}
+        .pp-n-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.34);color:#b42318}
+        .pp-foot{color:var(--muted);font-size:.82rem;line-height:1.6;text-align:center;padding:0 0 50px}
+        @media(max-width:600px){ .hero h1{font-size:1.7rem} .pp-price .pp-amt{font-size:2rem} }
     </style>
 </head>
 <body>
 
-<header>
-    <div class="wrap">
-        <a href="/"><img src="images/tapify-logo-green.png" alt="Tapify"></a>
-        <button class="navtoggle" id="navtoggle" aria-label="Menu" aria-expanded="false">
-            <i class="fas fa-bars"></i>
-        </button>
-        <nav class="nav" id="sitenav">
-            <a href="/">Home</a>
-            <a href="/services">Services</a>
-            <a href="/website-demos">Website Demo</a>
-            <a href="/plans" class="on">Pricing</a>
-            <a href="/businesses">Our Network</a>
-            <a href="/careers">Careers</a>
-            <a href="/contact">Contact</a>
-            <a href="/login" class="signin"><i class="fas fa-user"></i> Sign In</a>
-        </nav>
-    </div>
-</header>
+    <!-- Shared page chrome. Same markup as the other inner pages: change it
+         here and there together. -->
+    <nav class="navbar navbar-expand-lg main-navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <img src="images/tapify-logo-white-removebg-preview.png" alt="Tapify" class="logo-img">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="hamburger-icon"><span></span><span></span><span></span></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/website-demos">Website Demo</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/plans">Pricing</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/businesses">Our Network</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/careers">Careers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/contact">Contact</a></li>
+                </ul>
+                <div class="nav-cta">
+                    <a href="/login" class="btn-signin">
+                        <i class="fas fa-user"></i> Sign In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
 
-<div class="wrap">
-    <div class="hero">
+<div class="pp-wrap">
+    <div class="pp-hero">
         <h1>One plan. Everything included.</h1>
         <p>No tiers, no locked features, no upsells. Pick monthly or yearly and you get the whole of Tapify.</p>
     </div>
 
     <div id="notice"></div>
 
-    <div class="toggle" id="toggle">
+    <div class="pp-toggle" id="toggle">
         <button data-cycle="monthly">Monthly</button>
-        <button data-cycle="yearly" class="on">Yearly<span class="savetag" id="savetag">SAVE ₹1,989</span></button>
+        <button data-cycle="yearly" class="pp-on">Yearly<span class="pp-savetag" id="savetag">SAVE ₹1,989</span></button>
     </div>
 
-    <div class="panel">
+    <div class="pp-panel">
 
-        <div class="card feat">
-            <div class="ribbon">ALL FEATURES</div>
-            <h2 class="pname">Tapify Pro</h2>
-            <p class="blurb">Your website, marketing and customer tools in one place — with our team setting it all up for you.</p>
+        <div class="pp-card pp-feat">
+            <div class="pp-ribbon">ALL FEATURES</div>
+            <h2 class="pp-pname">Tapify Pro</h2>
+            <p class="pp-blurb">Your website, marketing and customer tools in one place — with our team setting it all up for you.</p>
 
-            <div class="price">
-                <span class="amt" id="priceAmt">₹9,999</span>
-                <span class="per" id="pricePer">/ year</span>
+            <div class="pp-price">
+                <span class="pp-amt" id="priceAmt">₹9,999</span>
+                <span class="pp-per" id="pricePer">/ year</span>
             </div>
-            <div class="gst">plus 18% GST</div>
-            <div class="saving" id="saving"></div>
+            <div class="pp-gst">plus 18% GST</div>
+            <div class="pp-saving" id="saving"></div>
 
-            <div class="bill">
-                <div class="row">
-                    <span class="lbl" id="billPlanLbl">Plan (yearly)</span>
+            <div class="pp-bill">
+                <div class="pp-row">
+                    <span class="pp-lbl" id="billPlanLbl">Plan (yearly)</span>
                     <span id="billPlan">₹9,999</span>
                 </div>
-                <div class="row">
-                    <span class="lbl">Setup &amp; onboarding<small>one time, first payment only</small></span>
+                <div class="pp-row">
+                    <span class="pp-lbl">Setup &amp; onboarding<small>one time, first payment only</small></span>
                     <span id="billSetup">₹1,999</span>
                 </div>
-                <div class="row">
-                    <span class="lbl">GST 18%</span>
+                <div class="pp-row">
+                    <span class="pp-lbl">GST 18%</span>
                     <span id="billGst">₹2,159.64</span>
                 </div>
-                <div class="row total">
-                    <span class="lbl">You pay today</span>
+                <div class="pp-row pp-total">
+                    <span class="pp-lbl">You pay today</span>
                     <span id="billTotal">₹14,157.64</span>
                 </div>
-                <p class="after" id="billAfter"></p>
+                <p class="pp-after" id="billAfter"></p>
             </div>
 
-            <div class="inc">
+            <div class="pp-inc">
                 <h4>Everything in Tapify</h4>
                 <ul>
                     <li><i class="fas fa-check"></i> Business website</li>
@@ -189,36 +183,36 @@
             </div>
         </div>
 
-        <div class="card form">
+        <div class="pp-card pp-form">
             <h3>Get started</h3>
-            <p class="sub">We create your Tapify account and email your login the moment the payment clears.</p>
+            <p class="pp-sub">We create your Tapify account and email your login the moment the payment clears.</p>
 
             <div id="formNotice"></div>
 
             <form id="buyForm" novalidate>
-                <div class="f">
+                <div class="pp-f">
                     <label for="bName">Full name</label>
                     <input type="text" id="bName" placeholder="e.g. Priya Sharma" maxlength="120" required>
                 </div>
-                <div class="f">
+                <div class="pp-f">
                     <label for="bEmail">Email — this becomes your login ID</label>
                     <input type="email" id="bEmail" placeholder="you@company.com" maxlength="190" required>
                 </div>
-                <div class="f">
+                <div class="pp-f">
                     <label for="bPhone">Mobile number</label>
                     <input type="tel" id="bPhone" placeholder="98765 43210" maxlength="20" required>
                 </div>
-                <div class="f">
+                <div class="pp-f">
                     <label for="bCompany">Business name <span style="font-weight:500;color:var(--muted)">(optional)</span></label>
                     <input type="text" id="bCompany" placeholder="e.g. Sharma Dental Care" maxlength="160">
                 </div>
 
-                <button type="submit" class="buy" id="buyBtn">
+                <button type="submit" class="pp-buy" id="buyBtn">
                     <i class="fas fa-lock"></i> <span id="buyLabel">Pay ₹14,157.64</span>
                 </button>
             </form>
 
-            <p class="secure">
+            <p class="pp-secure">
                 Payment handled by Easebuzz. We never see your card details.<br>
                 Already have a Tapify account? Use the same email and your plan is added to it.
             </p>
@@ -226,7 +220,7 @@
 
     </div>
 
-    <p class="foot">
+    <p class="pp-foot">
         The ₹1,999 setup fee is charged once, on your first payment only — renewals are the plan price plus GST.<br>
         Ad spend and WhatsApp messages are paid from your Tapify wallet and are not included in the plan fee.
     </p>
@@ -249,9 +243,35 @@
 const API = 'https://app.tapify.co.in';
 const BUY = API + '/api/public/plan-checkout.php';
 
-const PRICE = { monthly: 999, yearly: 9999 };
-const SETUP = 1999;
-const GST   = 0.18;
+const LIST = API + '/api/plans/list.php';
+
+/* The prices the server actually charges, fetched rather than written here.
+   These started as constants in this file, which meant a price change in the
+   database made the advertised total silently wrong -- the page would promise
+   one figure and the gateway would take another. The values below are only
+   the fallback for a failed fetch, so the page still renders something
+   sensible if the API is unreachable. */
+let PRICE = { monthly: 999, yearly: 9999 };
+let SETUP = 1999;
+let GST   = 0.18;
+
+async function loadPricing() {
+    try {
+        const r = await fetch(LIST, { headers: { 'Accept': 'application/json' } });
+        const d = await r.json();
+        const plan = d?.data?.plans?.[0];
+        if (!plan) return;                       // keep the fallback
+
+        // Paise are the server's unit; everything here is rupees.
+        PRICE = { monthly: plan.price_monthly / 100, yearly: plan.price_yearly / 100 };
+        if (typeof plan.gst_pct === 'number') GST = plan.gst_pct / 100;
+        if (typeof d.data.setup?.paise === 'number') SETUP = d.data.setup.paise / 100;
+    } catch (e) {
+        /* Unreachable API is not worth an error on a pricing page: the
+           fallback figures are the ordinary ones, and the server prices the
+           order for real at checkout either way. */
+    }
+}
 
 let cycle = 'yearly';
 
@@ -275,7 +295,7 @@ function inr(n) {
 
 function notice(where, kind, html) {
     const el = document.getElementById(where);
-    if (el) el.innerHTML = `<div class="notice n-${kind}" style="margin-bottom:14px">${html}</div>`;
+    if (el) el.innerHTML = `<div class="pp-notice pp-n-${kind}" style="margin-bottom:14px">${html}</div>`;
 }
 
 function render() {
@@ -311,7 +331,7 @@ document.getElementById('toggle').addEventListener('click', e => {
     const btn = e.target.closest('button[data-cycle]');
     if (!btn) return;
     cycle = btn.dataset.cycle;
-    [...document.querySelectorAll('#toggle button')].forEach(b => b.classList.toggle('on', b === btn));
+    [...document.querySelectorAll('#toggle button')].forEach(b => b.classList.toggle('pp-on', b === btn));
     render();
 });
 
@@ -363,16 +383,11 @@ document.getElementById('buyForm').addEventListener('submit', async e => {
 });
 
 
-/* Mobile menu. The nav collapses under 900px, where the links would
-   otherwise push the logo off the row. */
-const navToggle = document.getElementById('navtoggle');
-const siteNav = document.getElementById('sitenav');
-navToggle.addEventListener('click', () => {
-    const open = siteNav.classList.toggle('open');
-    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-});
+
 
 render();
+loadPricing().then(render);
 </script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
 </body>
 </html>
