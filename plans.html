@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plans & Pricing - Tapify</title>
-    <meta name="description" content="Tapify: website, AI Growth Center, ad boosting, social posting, WhatsApp, designs and the review funnel — ₹999/month or ₹9,999/year plus GST. Every feature included.">
+    <title>Plans &amp; Pricing - Tapify</title>
+    <meta name="description" content="Tapify: website, AI Growth Center, ad boosting, social posting, WhatsApp, designs and the review funnel — ₹999/month or ₹9,999/year plus a one-time ₹1,999 setup, plus GST. Every feature included.">
     <link rel="canonical" href="https://www.tapify.co.in/plans">
     <link rel="icon" type="image/png" href="images/tapify-logo-green.png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,36 +28,56 @@
         .toggle button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(21,62,63,.08)}
         .savetag{display:block;font-size:.66rem;color:var(--gold);font-weight:800;letter-spacing:.4px;margin-top:2px}
 
-        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;padding:26px 0 56px}
-        .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;position:relative;display:flex;flex-direction:column}
+        .panel{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;padding:26px 0 56px;align-items:start}
+        @media(max-width:860px){ .panel{grid-template-columns:1fr} }
+
+        .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;position:relative}
         .card.feat{border-color:var(--gold);border-width:2px;box-shadow:0 12px 34px rgba(209,154,102,.18)}
         .ribbon{position:absolute;top:0;right:20px;background:var(--gold);color:#fff;font-size:.62rem;font-weight:800;
             letter-spacing:.8px;padding:5px 10px;border-radius:0 0 8px 8px}
         .pname{font-size:1.25rem;font-weight:800;margin:0}
-        .blurb{color:var(--muted);font-size:.9rem;line-height:1.55;margin:8px 0 0;min-height:44px}
+        .blurb{color:var(--muted);font-size:.9rem;line-height:1.55;margin:8px 0 0}
         .price{display:flex;align-items:baseline;gap:6px;margin-top:18px}
-        .price .amt{font-size:2.15rem;font-weight:800;letter-spacing:-1px}
+        .price .amt{font-size:2.4rem;font-weight:800;letter-spacing:-1px}
         .price .per{color:var(--muted);font-weight:600;font-size:.95rem}
         .gst{color:var(--muted);font-size:.8rem;margin-top:3px}
         .saving{color:var(--ink2);font-size:.84rem;font-weight:600;margin-top:8px;line-height:1.5}
-        .inc{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);flex:1}
+
+        /* The money, itemised. A one-time setup fee that only appears on the
+           gateway screen is how a customer decides they have been tricked. */
+        .bill{margin-top:20px;padding:16px 18px;border-radius:13px;background:rgba(21,62,63,.045);
+            border:1px solid rgba(21,62,63,.09)}
+        .bill .row{display:flex;justify-content:space-between;gap:12px;font-size:.89rem;padding:5px 0;color:var(--ink2)}
+        .bill .row.total{border-top:1px dashed rgba(21,62,63,.22);margin-top:8px;padding-top:11px;
+            font-weight:800;font-size:1rem;color:var(--ink)}
+        .bill .row span.lbl small{display:block;color:var(--muted);font-size:.74rem;font-weight:500;margin-top:1px}
+        .bill .after{color:var(--muted);font-size:.78rem;margin:10px 0 0;line-height:1.5}
+
+        .inc{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
         .inc h4{margin:0 0 10px;font-size:.7rem;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
-        .inc ul{list-style:none;margin:0;padding:0}
-        .inc li{display:flex;gap:9px;font-size:.89rem;line-height:1.5;margin-bottom:7px}
+        .inc ul{list-style:none;margin:0;padding:0;columns:2;column-gap:18px}
+        @media(max-width:600px){ .inc ul{columns:1} }
+        .inc li{display:flex;gap:9px;font-size:.87rem;line-height:1.5;margin-bottom:7px;break-inside:avoid}
         .inc li i{color:var(--gold);font-size:.78rem;margin-top:4px}
-        .buy{margin-top:20px;width:100%;padding:14px;border:0;border-radius:11px;background:var(--ink);color:#fff;
+
+        .form h3{margin:0 0 4px;font-size:1.08rem}
+        .form p.sub{color:var(--muted);font-size:.86rem;margin:0 0 18px;line-height:1.5}
+        .f{margin-bottom:13px}
+        .f label{display:block;font-size:.78rem;font-weight:700;color:var(--ink2);margin-bottom:5px}
+        .f input{width:100%;height:48px;padding:0 14px;border:1.5px solid rgba(21,62,63,.14);border-radius:11px;
+            font-family:inherit;font-size:.93rem;color:var(--ink);background:#fff}
+        .f input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(21,62,63,.07)}
+        .buy{margin-top:8px;width:100%;padding:15px;border:0;border-radius:11px;background:var(--ink);color:#fff;
             font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer}
         .buy:disabled{opacity:.55;cursor:default}
-        .buy.ghost{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
-        .cur{margin-top:20px;padding:13px;border-radius:11px;text-align:center;font-weight:800;font-size:.88rem;
-            background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.32);color:#157f3c}
+        .secure{color:var(--muted);font-size:.76rem;text-align:center;margin:12px 0 0;line-height:1.5}
+
         .notice{max-width:760px;margin:0 auto;padding:14px 16px;border-radius:12px;font-size:.9rem;line-height:1.55}
         .n-info{background:rgba(21,62,63,.07);border:1px solid rgba(21,62,63,.18)}
         .n-ok{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.32);color:#157f3c}
         .n-err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.34);color:#b42318}
         .foot{color:var(--muted);font-size:.82rem;line-height:1.6;text-align:center;padding:0 0 50px}
-        .spin{text-align:center;padding:60px 0;color:var(--muted)}
-        @media(max-width:600px){ .hero h1{font-size:1.7rem} }
+        @media(max-width:600px){ .hero h1{font-size:1.7rem} .price .amt{font-size:2rem} }
     </style>
 </head>
 <body>
@@ -65,190 +85,250 @@
 <header>
     <div class="wrap">
         <a href="/"><img src="images/tapify-logo-green.png" alt="Tapify"></a>
-        <a class="back" href="/dashboard/dashboard"><i class="fas fa-arrow-left"></i> My account</a>
+        <a class="back" href="/login"><i class="fas fa-right-to-bracket"></i> Sign in</a>
     </div>
 </header>
 
 <div class="wrap">
     <div class="hero">
-        <h1>Choose your plan</h1>
-        <p>Everything you need to get your business online — and keep it growing.</p>
+        <h1>One plan. Everything included.</h1>
+        <p>No tiers, no locked features, no upsells. Pick monthly or yearly and you get the whole of Tapify.</p>
     </div>
 
     <div id="notice"></div>
 
     <div class="toggle" id="toggle">
         <button data-cycle="monthly">Monthly</button>
-        <button data-cycle="yearly" class="on">Yearly<span class="savetag">SAVE UP TO 40%</span></button>
+        <button data-cycle="yearly" class="on">Yearly<span class="savetag" id="savetag">SAVE ₹1,989</span></button>
     </div>
 
-    <div id="grid" class="grid"><div class="spin">Loading plans…</div></div>
+    <div class="panel">
+
+        <div class="card feat">
+            <div class="ribbon">ALL FEATURES</div>
+            <h2 class="pname">Tapify Pro</h2>
+            <p class="blurb">Your website, marketing and customer tools in one place — with our team setting it all up for you.</p>
+
+            <div class="price">
+                <span class="amt" id="priceAmt">₹9,999</span>
+                <span class="per" id="pricePer">/ year</span>
+            </div>
+            <div class="gst">plus 18% GST</div>
+            <div class="saving" id="saving"></div>
+
+            <div class="bill">
+                <div class="row">
+                    <span class="lbl" id="billPlanLbl">Plan (yearly)</span>
+                    <span id="billPlan">₹9,999</span>
+                </div>
+                <div class="row">
+                    <span class="lbl">Setup &amp; onboarding<small>one time, first payment only</small></span>
+                    <span id="billSetup">₹1,999</span>
+                </div>
+                <div class="row">
+                    <span class="lbl">GST 18%</span>
+                    <span id="billGst">₹2,159.64</span>
+                </div>
+                <div class="row total">
+                    <span class="lbl">You pay today</span>
+                    <span id="billTotal">₹14,157.64</span>
+                </div>
+                <p class="after" id="billAfter"></p>
+            </div>
+
+            <div class="inc">
+                <h4>Everything in Tapify</h4>
+                <ul>
+                    <li><i class="fas fa-check"></i> Business website</li>
+                    <li><i class="fas fa-check"></i> NFC smart card profile</li>
+                    <li><i class="fas fa-check"></i> AI Growth Center</li>
+                    <li><i class="fas fa-check"></i> Google review funnel</li>
+                    <li><i class="fas fa-check"></i> Ad boosting</li>
+                    <li><i class="fas fa-check"></i> Social media posting</li>
+                    <li><i class="fas fa-check"></i> WhatsApp business tools</li>
+                    <li><i class="fas fa-check"></i> WhatsApp store &amp; orders</li>
+                    <li><i class="fas fa-check"></i> Designs library</li>
+                    <li><i class="fas fa-check"></i> IndiaMART &amp; JustDial leads</li>
+                    <li><i class="fas fa-check"></i> Appointments &amp; enquiries</li>
+                    <li><i class="fas fa-check"></i> Unlimited website pages</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card form">
+            <h3>Get started</h3>
+            <p class="sub">We create your Tapify account and email your login the moment the payment clears.</p>
+
+            <div id="formNotice"></div>
+
+            <form id="buyForm" novalidate>
+                <div class="f">
+                    <label for="bName">Full name</label>
+                    <input type="text" id="bName" placeholder="e.g. Priya Sharma" maxlength="120" required>
+                </div>
+                <div class="f">
+                    <label for="bEmail">Email — this becomes your login ID</label>
+                    <input type="email" id="bEmail" placeholder="you@company.com" maxlength="190" required>
+                </div>
+                <div class="f">
+                    <label for="bPhone">Mobile number</label>
+                    <input type="tel" id="bPhone" placeholder="98765 43210" maxlength="20" required>
+                </div>
+                <div class="f">
+                    <label for="bCompany">Business name <span style="font-weight:500;color:var(--muted)">(optional)</span></label>
+                    <input type="text" id="bCompany" placeholder="e.g. Sharma Dental Care" maxlength="160">
+                </div>
+
+                <button type="submit" class="buy" id="buyBtn">
+                    <i class="fas fa-lock"></i> <span id="buyLabel">Pay ₹14,157.64</span>
+                </button>
+            </form>
+
+            <p class="secure">
+                Payment handled by Easebuzz. We never see your card details.<br>
+                Already have a Tapify account? Use the same email and your plan is added to it.
+            </p>
+        </div>
+
+    </div>
 
     <p class="foot">
-        Prices exclude 18% GST, which is added at checkout.<br>
+        The ₹1,999 setup fee is charged once, on your first payment only — renewals are the plan price plus GST.<br>
         Ad spend and WhatsApp messages are paid from your Tapify wallet and are not included in the plan fee.
     </p>
 </div>
 
 <script>
 /**
- * Public pricing + checkout.
+ * Public pricing + signup checkout.
  *
- * This page is the ONLY checkout route on iOS: the app has already been
- * rejected once under Apple Guideline 3.1.1 for buying digital credit through
- * a gateway in-app, so the app opens this page in the browser instead of
- * selling anything itself. See tapify-app/src/config/plans.js.
+ * No login needed: the buyer usually does not have an account yet, so
+ * /api/public/plan-checkout.php creates one and emails the credentials after
+ * the payment confirms.
  *
- * It needs a signed-in session, because /api/plans/checkout.php prices the
- * plan server-side against the logged-in user. The amount is never sent from
- * here — a client that could name its own price could buy a year of Pro for a
- * rupee.
+ * EVERY FIGURE HERE IS DISPLAY ONLY. The server prices the plan, the setup fee
+ * and the GST itself and ignores anything sent from this page — a client that
+ * could name its own price could buy a year for a rupee. The numbers below
+ * exist so the customer sees the same total the gateway will show them, and
+ * they are kept in one place so they cannot drift apart.
  */
-const API    = 'https://app.tapify.co.in';
-const LIST   = API + '/api/plans/list.php';
-const BUY    = API + '/api/plans/checkout.php';
+const API = 'https://app.tapify.co.in';
+const BUY = API + '/api/public/plan-checkout.php';
+
+const PRICE = { monthly: 999, yearly: 9999 };
+const SETUP = 1999;
+const GST   = 0.18;
 
 let cycle = 'yearly';
-let plans = [];
-let current = null;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-const qs = new URLSearchParams(location.search);
-
-function notice(kind, html) {
-    document.getElementById('notice').innerHTML =
-        `<div class="notice n-${kind}" style="margin-bottom:6px">${html}</div>`;
-}
-
-/* The customer is back from the gateway. The status in this URL came through
-   their own browser, so it is a hint for the wording only — the plan was
-   already activated (or not) server-side by easebuzz-return.php, which asked
-   Easebuzz directly. Re-reading the plan below is what actually confirms it. */
-if (qs.has('paid')) {
-    const s = qs.get('paid');
-    if (s === 'success')      notice('ok',  '<strong>Payment received.</strong> Your plan is active — open the Tapify app to use it.');
-    else if (s === 'pending') notice('info','<strong>Payment pending.</strong> Your bank has not confirmed it yet. This page will show your plan once it does.');
-    else                      notice('err', '<strong>Payment not completed.</strong> No money has been deducted. You can try again below.');
-}
-
-async function load() {
-    try {
-        let r;
-        try {
-            r = await fetch(LIST, { credentials: 'include' });
-            if (!r.ok) throw new Error('Fetch failed');
-        } catch (corsErr) {
-            // Fallback if backend returns Access-Control-Allow-Origin: *
-            r = await fetch(LIST);
-        }
-        const j = await r.json();
-        plans   = (j.data && j.data.plans) || [];
-        current = (j.data && j.data.current) || null;
-        render();
-    } catch (e) {
-        document.getElementById('grid').innerHTML =
-            '<div class="spin">Could not load plans. Please refresh.</div>';
+/* Indian grouping, two decimals only when there are paise to show. */
+function inr(n) {
+    const neg = n < 0;
+    n = Math.abs(Math.round(n * 100) / 100);
+    const whole = Math.floor(n);
+    const paise = Math.round((n - whole) * 100);
+    let s = String(whole);
+    if (s.length > 3) {
+        const last3 = s.slice(-3);
+        let rest = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+        s = rest + ',' + last3;
     }
+    return (neg ? '-' : '') + '₹' + s + (paise ? '.' + String(paise).padStart(2, '0') : '');
+}
+
+function notice(where, kind, html) {
+    const el = document.getElementById(where);
+    if (el) el.innerHTML = `<div class="notice n-${kind}" style="margin-bottom:14px">${html}</div>`;
 }
 
 function render() {
-    const rank = { free:0, starter:1, growth:2, pro:3 };
-    const curRank = current ? (rank[current.code] || 0) : 0;
-    const highlight = qs.get('plan');
+    const plan  = PRICE[cycle];
+    const gst   = (plan + SETUP) * GST;
+    const today = plan + SETUP + gst;
+    const later = plan * (1 + GST);
 
-    // A grandfathered customer has nothing to buy, and offering them a Buy
-    // button would only produce a refusal from the server.
-    if (current && current.legacy) {
-        notice('ok', '<strong>You already have full access.</strong> As an existing Tapify customer every feature is unlocked on your account — there is no plan to buy.');
-    }
+    document.getElementById('priceAmt').textContent = inr(plan);
+    document.getElementById('pricePer').textContent = cycle === 'yearly' ? '/ year' : '/ month';
 
-    document.getElementById('grid').innerHTML = plans.map(p => {
-        const price = cycle === 'yearly' ? p.yearly : p.monthly;
-        const isCur = current && current.code === p.code && !current.legacy;
-        const down  = (rank[p.code] || 0) < curRank && !(current && current.legacy);
-        const feat  = highlight ? p.code === highlight : p.code === 'growth';
+    document.getElementById('billPlanLbl').textContent = cycle === 'yearly' ? 'Plan (yearly)' : 'Plan (monthly)';
+    document.getElementById('billPlan').textContent  = inr(plan);
+    document.getElementById('billSetup').textContent = inr(SETUP);
+    document.getElementById('billGst').textContent   = inr(gst);
+    document.getElementById('billTotal').textContent = inr(today);
 
-        const items = (p.includes || []).map(x =>
-            `<li><i class="fas fa-check"></i><span>${esc(x)}</span></li>`).join('');
+    document.getElementById('billAfter').textContent =
+        'Then ' + inr(later) + ' ' + (cycle === 'yearly' ? 'a year' : 'a month') + ', GST included. Cancel any time.';
 
-        let action;
-        if (current && current.legacy) {
-            action = '<div class="cur">Full access — nothing to buy</div>';
-        } else if (isCur) {
-            action = `<div class="cur">Your current plan${
-                (current.days_left !== null && current.days_left !== undefined)
-                    ? ` · ${current.days_left} day${current.days_left === 1 ? '' : 's'} left` : ''}</div>`;
-        } else {
-            action = `<button class="buy${down ? ' ghost' : ''}" onclick="buy('${esc(p.code)}')">
-                        ${down ? 'Switch to ' + esc(p.name) : 'Choose ' + esc(p.name)}</button>`;
-        }
+    // The real saving, computed rather than asserted: 12 months at the monthly
+    // price against one year up front.
+    const save = PRICE.monthly * 12 - PRICE.yearly;
+    document.getElementById('savetag').textContent = 'SAVE ' + inr(save);
+    document.getElementById('saving').textContent = cycle === 'yearly'
+        ? 'You save ' + inr(save) + ' against paying monthly.'
+        : 'Pay yearly and save ' + inr(save) + '.';
 
-        return `
-        <div class="card${feat ? ' feat' : ''}">
-            ${feat ? `<div class="ribbon">${highlight === p.code ? 'UNLOCKS WHAT YOU WANTED' : 'MOST POPULAR'}</div>` : ''}
-            <h3 class="pname">${esc(p.name)}</h3>
-            <p class="blurb">${esc(p.blurb || '')}</p>
-            <div class="price">
-                <span class="amt">₹${esc(price.base)}</span>
-                <span class="per">${cycle === 'yearly' ? '/year' : '/month'}</span>
-            </div>
-            <div class="gst">₹${esc(price.total)} including ${esc(p.gst_pct)}% GST</div>
-            ${cycle === 'yearly' ? `<div class="saving">One payment · works out to ₹${esc(p.yearly.per_month)}/month<br>
-                You save ₹${esc(p.yearly.saving)} (${esc(p.yearly.discount_pct)}% off ₹${esc(p.yearly.list_base)})</div>` : ''}
-            <div class="inc">
-                <h4>${p.inherits ? 'Everything in ' + esc(p.inherits) + ', plus' : "What's included"}</h4>
-                <ul>${items}</ul>
-            </div>
-            ${action}
-        </div>`;
-    }).join('');
+    document.getElementById('buyLabel').textContent = 'Pay ' + inr(today);
 }
 
-async function buy(code) {
-    document.querySelectorAll('.buy').forEach(b => { b.disabled = true; });
-    notice('info', 'Opening the secure payment page…');
+document.getElementById('toggle').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-cycle]');
+    if (!btn) return;
+    cycle = btn.dataset.cycle;
+    [...document.querySelectorAll('#toggle button')].forEach(b => b.classList.toggle('on', b === btn));
+    render();
+});
+
+document.getElementById('buyForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    document.getElementById('formNotice').innerHTML = '';
+
+    const val = id => (document.getElementById(id).value || '').trim();
+    const payload = {
+        name: val('bName'), email: val('bEmail'),
+        phone: val('bPhone'), company: val('bCompany'), cycle
+    };
+
+    // A first pass only, to save a round trip. The server checks all of it
+    // again, because anything validated in a browser can be edited there.
+    if (!payload.name || !payload.email || !payload.phone) {
+        notice('formNotice', 'err', 'Please fill in your name, email and mobile number.');
+        return;
+    }
+
+    const btn = document.getElementById('buyBtn');
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> <span>Starting secure payment…</span>';
+
     try {
         const r = await fetch(BUY, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            // `web: true` so the gateway returns the customer to THIS page
-            // afterwards instead of trying a tapifapp:// deep link, which does
-            // nothing in a browser.
-            body: JSON.stringify({ plan: code, cycle: cycle, web: true })
+            body: JSON.stringify(payload)
         });
+        const d = await r.json().catch(() => ({}));
 
-        // Not signed in: the only way to price a plan is against a real
-        // account, so send them to log in and come straight back.
-        if (r.status === 401) {
-            location.href = '/login?next=' + encodeURIComponent('/plans?plan=' + code);
+        if (!r.ok || !d.success || !d.data?.payment_url) {
+            notice('formNotice', 'err', esc(d.message || 'Could not start the payment. Please try again.'));
+            btn.disabled = false;
+            btn.innerHTML = original;
             return;
         }
 
-        const j = await r.json();
-        if (!j.success || !(j.data && j.data.payment_url)) {
-            throw new Error(j.message || 'Could not start the payment.');
-        }
-        location.href = j.data.payment_url;
-    } catch (e) {
-        notice('err', esc(e.message || 'Could not start the payment.')
-            + ' If this keeps happening, message us on WhatsApp and we will activate it for you.');
-        document.querySelectorAll('.buy').forEach(b => { b.disabled = false; });
+        // Button stays disabled through the redirect: submitting again while
+        // it is in flight would open a second order for the same plan.
+        window.location.href = d.data.payment_url;
+    } catch (err) {
+        notice('formNotice', 'err', 'Network problem. Please check your connection and try again.');
+        btn.disabled = false;
+        btn.innerHTML = original;
     }
-}
-
-document.getElementById('toggle').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-cycle]');
-    if (!btn) return;
-    cycle = btn.dataset.cycle;
-    document.querySelectorAll('#toggle button').forEach(b => b.classList.toggle('on', b === btn));
-    render();
 });
 
-load();
+render();
 </script>
-    <script src="webinar-popup.js" defer></script>
 </body>
 </html>
