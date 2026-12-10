@@ -29,6 +29,10 @@
         .now p { margin: 5px 0 0; font-size: .86rem; opacity: .82; }
         .now .days { font-size: .8rem; background: rgba(246,238,230,.16); border-radius: 20px;
                      padding: 4px 11px; display: inline-block; margin-top: 10px; font-weight: 700; }
+        .now .days.warn { background: rgba(245,158,11,.28); color: #fde68a; }
+        .now .days.err  { background: rgba(239,68,68,.3); color: #fecaca; }
+        .now-meta { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 12px; font-size: .82rem; color: rgba(246,238,230,.92); }
+        .now-meta span { display: inline-flex; align-items: center; gap: 6px; }
 
         .cycle { display: inline-flex; border: 1px solid #e9e3dc; border-radius: 22px; overflow: hidden; margin-bottom: 16px; }
         .cycle button { border: 0; background: #fff; color: #6b7280; padding: 9px 18px; font: inherit;
@@ -197,6 +201,13 @@
     }
     const fail = (p) => (e) => { p.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; };
 
+    function fmtDate(d) {
+        if (!d) return '—';
+        const dt = new Date(d.length === 10 ? d + 'T00:00:00' : d);
+        if (isNaN(dt.getTime())) return d;
+        return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
     /* ── my plan ──────────────────────────────────────────────────────── */
     async function tabPlan(p) {
         try {
@@ -206,17 +217,43 @@
             ]);
             mine = me;
             const plans = cat.plans || [];
-            const cur = (me.plan && me.plan.code) || me.plan_code || 'free';
-            const legacy = !!(me.legacy_full_access || me.legacy);
+            const plan = me.plan || {};
+            const cur = plan.code || me.plan_code || 'free';
+            const legacy = !!(plan.legacy || me.legacy_full_access || me.legacy);
+            const purchased = plan.purchased_at || null;
+            const expiry = plan.expiry || me.expires_at || null;
+            const daysLeft = (plan.days_left !== undefined && plan.days_left !== null) ? plan.days_left : me.days_left;
+            const notice = me.notice && me.notice.text ? me.notice.text : '';
+            const statusText = legacy
+                ? 'You have full access to everything, at no charge, as an early Tapify customer.'
+                : (notice || (expiry ? 'Active until ' + fmtDate(expiry) : 'No paid plan yet.'));
+
+            let daysPill = '';
+            if (!legacy && daysLeft !== undefined && daysLeft !== null) {
+                if (daysLeft > 0) {
+                    daysPill = `<span class="days ${daysLeft <= 7 ? 'warn' : ''}">${esc(daysLeft)} day${daysLeft === 1 ? '' : 's'} remaining</span>`;
+                } else if (daysLeft === 0) {
+                    daysPill = `<span class="days warn">Expires today</span>`;
+                } else {
+                    daysPill = `<span class="days err">Expired ${esc(Math.abs(daysLeft))} day${Math.abs(daysLeft) === 1 ? '' : 's'} ago</span>`;
+                }
+            }
+
+            const setupFee = (cat.setup && Number(cat.setup.paise) > 0)
+                ? ` First-time setup fee: ₹${esc(cat.setup.amount)} (one-time only).`
+                : '';
 
             p.innerHTML = `
               <div class="now">
-                <b>${esc((me.plan && me.plan.name) || 'Free')}</b>
-                <p>${legacy
-                    ? 'You have full access to everything, at no charge, as an early Tapify customer.'
-                    : (me.expires_at ? 'Renews or ends on ' + esc(me.expires_at) : 'No paid plan yet.')}</p>
-                ${!legacy && me.days_left !== undefined && me.days_left !== null
-                    ? `<span class="days">${esc(me.days_left)} days left</span>` : ''}
+                <b>${esc(plan.name || 'Free')}</b>
+                <p>${esc(statusText)}</p>
+                ${!legacy && (purchased || expiry || plan.cycle) ? `
+                <div class="now-meta">
+                  ${purchased ? `<span><i class="fas fa-calendar-check"></i> Purchased: <strong>${esc(fmtDate(purchased))}</strong></span>` : ''}
+                  ${expiry ? `<span><i class="fas fa-calendar-times"></i> Ends on: <strong>${esc(fmtDate(expiry))}</strong></span>` : ''}
+                  ${plan.cycle ? `<span><i class="fas fa-sync-alt"></i> Billing: <strong>${esc(plan.cycle.charAt(0).toUpperCase() + plan.cycle.slice(1))}</strong></span>` : ''}
+                </div>` : ''}
+                ${daysPill}
               </div>
               ${legacy ? `<div class="ok" style="margin-bottom:14px">You are on a grandfathered account.
                   Nothing below is needed &mdash; your access does not expire.</div>` : ''}
@@ -227,22 +264,29 @@
               <div class="plans">
                 ${plans.map(pl => planCard(pl, cur, legacy)).join('')}
               </div>
-              <p class="muted" style="margin-top:14px">Prices exclude GST, which is added at checkout.</p>`;
+              <p class="muted" style="margin-top:14px">Prices exclude GST (18%), which is added at checkout.${setupFee}</p>`;
         } catch (e) { fail(p)(e); }
     }
     function setCycle(c) { cycle = c; openTab('plan'); }
 
     function planCard(pl, cur, legacy) {
         const isCur = pl.code === cur;
-        const price = cycle === 'yearly' ? pl.price_yearly : pl.price_monthly;
-        const disc = cycle === 'yearly' ? (pl.yearly_discount_pct || 0) : 0;
-        const feats = pl.highlights || pl.features || [];
+        const tier = cycle === 'yearly' ? (pl.yearly || {}) : (pl.monthly || {});
+        const basePrice = tier.base ? '₹' + tier.base : ('₹' + Math.round(((cycle === 'yearly' ? pl.price_yearly : pl.price_monthly) || 0) / 100));
+        const totalPrice = tier.total ? '₹' + tier.total : '';
+        const disc = cycle === 'yearly' ? (tier.discount_pct || pl.yearly_discount_pct || 0) : 0;
+        const saving = cycle === 'yearly' && tier.saving ? tier.saving : '';
+        const feats = [
+            ...(pl.inherits ? ['Everything in ' + pl.inherits] : []),
+            ...(pl.includes || pl.highlights || pl.features || [])
+        ];
         return `
           <div class="plan ${isCur ? 'cur' : ''}">
             <h4>${esc(pl.name)}</h4>
             <p class="blurb">${esc(pl.blurb || '')}</p>
-            <div class="price">${esc(price)} <small>/ ${cycle === 'yearly' ? 'year' : 'month'}</small></div>
-            ${disc ? `<span class="save">Save ${esc(disc)}%</span>` : ''}
+            <div class="price">${esc(basePrice)} <small>/ ${cycle === 'yearly' ? 'year' : 'month'}</small></div>
+            ${totalPrice ? `<div class="muted" style="font-size:.76rem;margin-top:3px">+ GST = ${esc(totalPrice)} total</div>` : ''}
+            ${disc ? `<span class="save">Save ${esc(disc)}%${saving ? ' (₹' + esc(saving) + ')' : ''}</span>` : ''}
             ${feats.length ? `<ul class="feat">${feats.slice(0, 6).map(f =>
                 `<li>${esc(typeof f === 'string' ? f : (f.label || f.name || ''))}</li>`).join('')}</ul>` : '<div style="height:10px"></div>'}
             ${legacy
