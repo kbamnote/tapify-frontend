@@ -132,6 +132,19 @@
         .wa-label-opt .ct { margin-left: auto; color: #9ca3af; font-size: .72rem; font-weight: 600; }
         .wa-label-new { display: flex; gap: 7px; margin-top: 9px; }
         .wa-label-new .bot-input { margin: 0; flex: 1; }
+        .wa-chat-tools { padding: 10px 12px 8px; border-bottom: 1px solid #eef0f3; background: #fff; }
+        .wa-chat-search { width: 100%; padding: 8px 14px 8px 34px; border: 1.5px solid #e5e7eb; border-radius: 999px;
+            font: inherit; font-size: .83rem; background: #f3f4f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 12px center; }
+        .wa-chat-search:focus { outline: none; border-color: #25d366; background-color: #fff; }
+        .wa-filter-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+        .wa-filter-bar::-webkit-scrollbar { display: none; }
+        .wa-filter-pill { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1.5px solid #e5e7eb;
+            color: #4b5563; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: .76rem; font-weight: 600;
+            cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .15s; }
+        .wa-filter-pill:hover { border-color: #cbd5e1; background: #f9fafb; }
+        .wa-filter-pill.active { background: #e7fce8; color: #15803d; border-color: #25d366; }
+        .wa-filter-pill .ct { font-size: .7rem; opacity: .85; font-weight: 700; }
+        .wa-filter-add { padding: 4px 10px; font-weight: 700; }
 
         .bc-labels { border: 1px solid #e8eaee; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: #fcfcfd; }
         .bc-labels-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; font-size: .84rem; }
@@ -355,7 +368,6 @@ const WA_CONNECT  = 'https://app.tapify.co.in/api/whatsapp/connect.php';
 const WA_PRICING  = 'https://app.tapify.co.in/api/whatsapp/pricing.php';
 const WA_LEADS    = 'https://app.tapify.co.in/api/leads/list.php';
 const WA_AI       = 'https://app.tapify.co.in/api/ai/chatbot-config.php';
-const WA_AUTO     = 'https://app.tapify.co.in/api/whatsapp/automations.php';
 const POLL_MS     = 15000;   // no websocket through the proxy, so poll
 
 let status = null, convos = [], activePhone = null, templates = [], pollTimer = null;
@@ -376,6 +388,7 @@ let credit = { busy: false, msg: '', err: false };
 // needs it to pick an audience, and refetching per view made the chips
 // flicker on every poll.
 let labels = [], labelBusy = false, labelMsg = '', labelErr = false, labelPickerFor = null;
+let chatFilter = 'all', chatSearch = '', showNewLabelBar = false;
 
 async function loadLabels() {
     try { labels = await api('labels') || []; } catch (_) { labels = []; }
@@ -946,7 +959,6 @@ function barHtml(view) {
           <button class="wa-tab ${view === 'bot' ? 'active' : ''}" onclick="showBot()">Auto-replies</button>
           <button class="wa-tab ${view === 'ai' ? 'active' : ''}" onclick="showAi()">AI Chatbot</button>
           <button class="wa-tab ${view === 'bc' ? 'active' : ''}" onclick="showBroadcast()">Broadcast</button>
-          <button class="wa-tab ${view === 'auto' ? 'active' : ''}" onclick="showAutomations()">Automations</button>
           <button class="wa-tab ${view === 'tpl' ? 'active' : ''}" onclick="showTemplates()">Templates</button>
           <button class="wa-tab ${view === 'qr' ? 'active' : ''}" onclick="showQr()">QR code</button>
         </div>
@@ -965,6 +977,17 @@ function renderInbox() {
       <div class="wa-grid">
         <div class="wa-panel">
           <div class="wa-panel-head">Conversations <span id="convoCount" style="color:#9ca3af;font-weight:600"></span></div>
+          <div class="wa-chat-tools">
+            <input type="text" class="wa-chat-search" id="waChatSearch" placeholder="Search..." value="${esc(chatSearch)}" oninput="onChatSearch(this.value)">
+            <div class="wa-filter-bar" id="waFilterBar"></div>
+            <div id="waNewLabelBar" style="display:none;margin-top:8px;">
+              <div class="wa-label-new" style="margin-top:0;">
+                <input type="text" class="bot-input" id="waQuickLabelName" placeholder="New label name...">
+                <input type="color" id="waQuickLabelColor" value="#25d366" style="width:36px;height:34px;border:1px solid #e5e7eb;border-radius:8px;padding:2px;cursor:pointer;">
+                <button type="button" class="btn-wa" style="padding:6px 12px;font-size:.78rem;" onclick="quickCreateLabel()">Add</button>
+              </div>
+            </div>
+          </div>
           <div class="wa-list" id="convoList"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading…</div></div>
         </div>
         <div class="wa-panel wa-thread-pane" id="threadPane">
@@ -982,21 +1005,99 @@ function showInbox() {
     pollTimer = setInterval(refresh, POLL_MS);
 }
 
-async function loadConvos() {
-    try {
-        convos = await api('conversations');
-    } catch (e) {
-        return document.getElementById('convoList').innerHTML =
-            `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`;
+function onChatSearch(val) {
+    chatSearch = String(val || '');
+    paintConvos();
+}
+
+function setChatFilter(f) {
+    chatFilter = f;
+    renderFilterBar();
+    paintConvos();
+}
+
+function toggleQuickLabelBar() {
+    showNewLabelBar = !showNewLabelBar;
+    const bar = document.getElementById('waNewLabelBar');
+    if (bar) {
+        bar.style.display = showNewLabelBar ? 'block' : 'none';
+        if (showNewLabelBar) {
+            const inp = document.getElementById('waQuickLabelName');
+            if (inp) inp.focus();
+        }
     }
+}
+
+async function quickCreateLabel() {
+    const inp = document.getElementById('waQuickLabelName');
+    const col = document.getElementById('waQuickLabelColor');
+    if (!inp) return;
+    const ok = await labelCreate(inp.value, col ? col.value : '#25d366');
+    if (ok) {
+        inp.value = '';
+        showNewLabelBar = false;
+        const bar = document.getElementById('waNewLabelBar');
+        if (bar) bar.style.display = 'none';
+        renderFilterBar();
+        paintConvos();
+    } else if (labelMsg) {
+        alert(labelMsg);
+    }
+}
+
+function renderFilterBar() {
+    const bar = document.getElementById('waFilterBar');
+    if (!bar) return;
+    const unreadChats = convos.filter(c => Number(c.unread) > 0).length;
+    const labelPills = labels.map(l => {
+        const key = 'label:' + l.id;
+        const cnt = (l.phones || []).filter(p => convos.some(c => c.phone === p)).length;
+        const active = chatFilter === key;
+        return `<button type="button" class="wa-filter-pill ${active ? 'active' : ''}" onclick="setChatFilter('${esc(key)}')">
+            <span style="width:8px;height:8px;border-radius:50%;background:${esc(l.color || '#25d366')};display:inline-block;"></span>
+            <span>${esc(l.name)}</span>${cnt ? `<span class="ct">${cnt}</span>` : ''}
+        </button>`;
+    }).join('');
+
+    bar.innerHTML = `
+        <button type="button" class="wa-filter-pill ${chatFilter === 'all' ? 'active' : ''}" onclick="setChatFilter('all')">All</button>
+        <button type="button" class="wa-filter-pill ${chatFilter === 'unread' ? 'active' : ''}" onclick="setChatFilter('unread')">Unread${unreadChats ? ` <span class="ct">${unreadChats}</span>` : ''}</button>
+        ${labelPills}
+        <button type="button" class="wa-filter-pill wa-filter-add" title="Create new label" onclick="toggleQuickLabelBar()">+</button>
+    `;
+}
+
+function paintConvos() {
     const list = document.getElementById('convoList');
     if (!list) return;
-    document.getElementById('convoCount').textContent = convos.length ? `(${convos.length})` : '';
-    if (!convos.length) {
-        list.innerHTML = '<div class="empty-state"><i class="far fa-comments"></i>No conversations yet.<br><small>Messages sent from your website will appear here.</small></div>';
+
+    let rows = convos;
+    if (chatFilter === 'unread') {
+        rows = rows.filter(c => Number(c.unread) > 0);
+    } else if (chatFilter.startsWith('label:')) {
+        const lid = chatFilter.slice(6);
+        const lbl = labels.find(l => l.id === lid);
+        const set = new Set((lbl && lbl.phones) || []);
+        rows = rows.filter(c => set.has(c.phone));
+    }
+
+    const q = chatSearch.trim().toLowerCase();
+    if (q) {
+        rows = rows.filter(c =>
+            (c.name || '').toLowerCase().includes(q) ||
+            (c.phone || '').toLowerCase().includes(q) ||
+            (c.lastMessage || '').toLowerCase().includes(q)
+        );
+    }
+
+    document.getElementById('convoCount').textContent = rows.length ? `(${rows.length})` : '';
+    if (!rows.length) {
+        list.innerHTML = convos.length
+            ? '<div class="empty-state"><i class="far fa-comments"></i>No chats match this filter.</div>'
+            : '<div class="empty-state"><i class="far fa-comments"></i>No conversations yet.<br><small>Messages sent from your website will appear here.</small></div>';
         return;
     }
-    list.innerHTML = convos.map(c => `
+    list.innerHTML = rows.map(c => `
       <div class="wa-convo ${c.phone === activePhone ? 'active' : ''}" onclick="openThread('${esc(c.phone)}')">
         <div class="wa-avatar">${esc((c.name || c.phone || '?').trim().charAt(0).toUpperCase())}</div>
         <div class="wa-convo-main">
@@ -1006,6 +1107,17 @@ async function loadConvos() {
         </div>
         ${c.unread ? `<span class="wa-badge">${c.unread}</span>` : ''}
       </div>`).join('');
+}
+
+async function loadConvos() {
+    try {
+        convos = await api('conversations');
+    } catch (e) {
+        return document.getElementById('convoList').innerHTML =
+            `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`;
+    }
+    renderFilterBar();
+    paintConvos();
 }
 
 async function openThread(phone) {
@@ -1713,13 +1825,6 @@ async function labelAddChat(id, phone) {
     try {
         await api('label-add-chat', { method: 'POST', qs: '&id=' + encodeURIComponent(id), body: { phone } });
         await loadLabels();
-        const c = convos.find(x => x.phone === phone);
-        fetch(WA_AUTO + '?action=enroll', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ label_id: id, phone, customer_name: c ? (c.name || '') : '' })
-        }).catch(() => {});
     } catch (e) { alert(e.message); }
 }
 
@@ -1730,12 +1835,6 @@ async function labelRemoveChat(id, phone) {
             qs: '&id=' + encodeURIComponent(id) + '&phone=' + encodeURIComponent(phone),
         });
         await loadLabels();
-        fetch(WA_AUTO + '?action=unenroll', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ label_id: id, phone })
-        }).catch(() => {});
     } catch (e) { alert(e.message); }
 }
 
@@ -2674,216 +2773,6 @@ async function refresh() {
         // Never clobber a half-typed reply.
         if (pane && !(typing && typing.value.trim())) openThread(activePhone);
     }
-}
-
-/* ===== LABEL AUTOMATIONS (Drip Campaigns, Follow-ups & Reminders) ===== */
-let automations = [];
-let autoDraft = { id: 0, label_id: '', name: '', automation_type: 'drip', steps: [{ delay_minutes: 0, template_name: '', message_text: '' }] };
-
-async function showAutomations() {
-    clearInterval(pollTimer);
-    render(barHtml('auto') + '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading automations…</div>');
-    try {
-        await Promise.all([
-            loadLabels(),
-            templates.length ? Promise.resolve() : api('templates').then(r => { templates = r || []; }).catch(() => {}),
-            loadAutomations()
-        ]);
-    } catch (_) {}
-    renderAutomations();
-}
-
-async function loadAutomations() {
-    try {
-        const res = await fetch(WA_AUTO, { credentials: 'include' });
-        const json = await res.json();
-        automations = (json.success && json.data && json.data.automations) ? json.data.automations : [];
-    } catch (_) { automations = []; }
-}
-
-function fmtDelay(mins) {
-    mins = Number(mins) || 0;
-    if (mins === 0) return 'Immediately on label assign';
-    if (mins < 60) return `After ${mins} min`;
-    if (mins < 1440) return `After ${Math.round(mins / 60)} hr(s)`;
-    return `After ${Math.round(mins / 1440)} day(s)`;
-}
-
-function renderAutomations() {
-    const labelOpts = labels.map(l =>
-        `<option value="${esc(l.id)}" ${autoDraft.label_id === l.id ? 'selected' : ''}>${esc(l.name)}</option>`
-    ).join('');
-
-    const tplOpts = templates.map(t =>
-        `<option value="${esc(t.name)}">${esc(t.name)} (${esc(t.language || 'en')})</option>`
-    ).join('');
-
-    const stepsHtml = autoDraft.steps.map((s, idx) => `
-        <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;background:#f9fafb;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:.82rem;color:#153e3f;">Step ${idx + 1}</strong>
-                ${autoDraft.steps.length > 1 ? `<button type="button" class="btn-ghost" style="padding:3px 8px;font-size:.75rem;color:#dc2626;" onclick="autoRemoveStep(${idx})">Remove</button>` : ''}
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                <div>
-                    <label style="font-size:.74rem;font-weight:700;color:#4b5563;display:block;margin-bottom:3px;">Delay</label>
-                    <select class="bot-input" style="margin:0;" onchange="autoDraft.steps[${idx}].delay_minutes = Number(this.value)">
-                        ${[
-                            [0, 'Immediately (0 min)'],
-                            [60, 'After 1 hour'],
-                            [360, 'After 6 hours'],
-                            [1440, 'After 1 day'],
-                            [4320, 'After 3 days'],
-                            [10080, 'After 7 days']
-                        ].map(([v, lbl]) => `<option value="${v}" ${Number(s.delay_minutes) === v ? 'selected' : ''}>${lbl}</option>`).join('')}
-                    </select>
-                </div>
-                <div>
-                    <label style="font-size:.74rem;font-weight:700;color:#4b5563;display:block;margin-bottom:3px;">WhatsApp Template (optional)</label>
-                    <select class="bot-input" style="margin:0;" onchange="autoDraft.steps[${idx}].template_name = this.value">
-                        <option value="">— Custom message (24h window) —</option>
-                        ${templates.map(t => `<option value="${esc(t.name)}" ${s.template_name === t.name ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
-                    </select>
-                </div>
-            </div>
-            <textarea class="bot-input" rows="2" style="margin:0;" placeholder="Custom message text (used if no template selected; use {name} for customer name)" oninput="autoDraft.steps[${idx}].message_text = this.value">${esc(s.message_text || '')}</textarea>
-        </div>
-    `).join('');
-
-    const listHtml = automations.length ? automations.map(a => {
-        const typeColor = a.automation_type === 'drip' ? '#7c3aed' : (a.automation_type === 'followup' ? '#0284c7' : '#d97706');
-        const typeLabel = a.automation_type === 'drip' ? 'Drip Campaign' : (a.automation_type === 'followup' ? 'Follow-up' : 'Reminder');
-        return `
-        <div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-bottom:10px;background:#fff;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-                <div>
-                    <strong style="font-size:.95rem;color:#111827;">${esc(a.name)}</strong>
-                    <span style="margin-left:6px;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:700;background:${typeColor}18;color:${typeColor};">${typeLabel}</span>
-                    <span style="margin-left:6px;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:700;background:#f3f4f6;color:#374151;">Label: ${esc(a.label_name || a.label_id)}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="font-size:.76rem;color:#6b7280;">${a.stats.pending} queued · ${a.stats.sent} sent</span>
-                    <button class="btn-ghost" style="padding:5px 10px;font-size:.76rem;" onclick="toggleAutomation(${a.id}, ${!a.is_active})">${a.is_active ? 'Pause' : 'Enable'}</button>
-                    <button class="btn-ghost" style="padding:5px 10px;font-size:.76rem;color:#dc2626;" onclick="deleteAutomation(${a.id})">Delete</button>
-                </div>
-            </div>
-            <div style="margin-top:8px;font-size:.8rem;color:#4b5563;">
-                ${(a.steps || []).map((st, i) => `<div>• <b>Step ${i + 1}</b> (${fmtDelay(st.delay_minutes)}): ${st.template_name ? 'Template <code>' + esc(st.template_name) + '</code>' : esc((st.message_text || '').slice(0, 70))}</div>`).join('')}
-            </div>
-        </div>`;
-    }).join('') : '<div class="empty-state" style="padding:30px 10px;"><i class="fas fa-robot"></i>No label automations yet.<br><small>Create one on the left — whenever you assign that label to a customer, Tapify will send your drip, follow-up, or reminder sequence automatically.</small></div>';
-
-    render(barHtml('auto') + `
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;">
-        <div class="bot-card" style="margin:0;">
-          <h3 style="margin:0 0 6px;">Create Label Automation</h3>
-          <p class="bc-note" style="margin:0 0 14px;">Automatically run drip campaigns, follow-ups, or reminders when a label is assigned to a customer.</p>
-          ${labels.length ? `
-          <div class="bot-field">
-            <label>Trigger Label</label>
-            <select class="bot-input" id="autoLabelId" onchange="autoDraft.label_id = this.value">
-              <option value="">Select a custom label…</option>
-              ${labelOpts}
-            </select>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div class="bot-field">
-              <label>Automation Type</label>
-              <select class="bot-input" id="autoType" onchange="autoDraft.automation_type = this.value">
-                <option value="drip" ${autoDraft.automation_type === 'drip' ? 'selected' : ''}>Drip Campaign</option>
-                <option value="followup" ${autoDraft.automation_type === 'followup' ? 'selected' : ''}>Follow-up</option>
-                <option value="reminder" ${autoDraft.automation_type === 'reminder' ? 'selected' : ''}>Reminder</option>
-              </select>
-            </div>
-            <div class="bot-field">
-              <label>Automation Name</label>
-              <input class="bot-input" id="autoName" value="${esc(autoDraft.name)}" placeholder="e.g. Hot Lead Follow-up" oninput="autoDraft.name = this.value">
-            </div>
-          </div>
-          <div style="margin:6px 0 8px;display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:.82rem;color:#374151;">Sequence Steps</strong>
-            <button type="button" class="btn-ghost" style="padding:4px 10px;font-size:.76rem;" onclick="autoAddStep()">+ Add Step</button>
-          </div>
-          ${stepsHtml}
-          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;">
-            <button class="btn-wa" id="autoSaveBtn" onclick="saveAutomation()">Save Automation</button>
-            <span id="autoMsg" style="font-size:.82rem;"></span>
-          </div>` : `<div class="bc-note">Create at least one custom label in the <b>Inbox</b> tab first, then link automations to it here.</div>`}
-        </div>
-
-        <div class="bot-card" style="margin:0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3 style="margin:0;">Active Automations</h3>
-            <button class="btn-ghost" style="font-size:.78rem;" onclick="runDueAutomations()"><i class="fas fa-play"></i> Process Due Now</button>
-          </div>
-          ${listHtml}
-        </div>
-      </div>
-    `);
-}
-
-function autoAddStep() {
-    autoDraft.steps.push({ delay_minutes: 1440, template_name: '', message_text: '' });
-    renderAutomations();
-}
-function autoRemoveStep(idx) {
-    autoDraft.steps.splice(idx, 1);
-    renderAutomations();
-}
-
-async function saveAutomation() {
-    const msg = document.getElementById('autoMsg');
-    const lbl = labels.find(l => l.id === autoDraft.label_id);
-    if (!autoDraft.label_id) { msg.style.color = '#dc2626'; msg.textContent = 'Select a label.'; return; }
-    if (!autoDraft.name.trim()) { msg.style.color = '#dc2626'; msg.textContent = 'Enter a name.'; return; }
-    msg.style.color = '#6b7280'; msg.textContent = 'Saving…';
-    try {
-        const res = await fetch(WA_AUTO + '?action=save', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                id: autoDraft.id,
-                label_id: autoDraft.label_id,
-                label_name: lbl ? lbl.name : '',
-                name: autoDraft.name.trim(),
-                automation_type: autoDraft.automation_type,
-                steps: autoDraft.steps
-            })
-        });
-        const json = await res.json();
-        if (!json.success) throw new Error(json.message || 'Save failed');
-        autoDraft = { id: 0, label_id: '', name: '', automation_type: 'drip', steps: [{ delay_minutes: 0, template_name: '', message_text: '' }] };
-        await loadAutomations();
-        renderAutomations();
-    } catch (e) {
-        msg.style.color = '#dc2626'; msg.textContent = e.message;
-    }
-}
-
-async function toggleAutomation(id, active) {
-    await fetch(WA_AUTO + '?action=toggle', {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, is_active: active })
-    });
-    await loadAutomations();
-    renderAutomations();
-}
-
-async function deleteAutomation(id) {
-    if (!confirm('Delete this automation and cancel pending messages?')) return;
-    await fetch(WA_AUTO + '?id=' + encodeURIComponent(id), { method: 'DELETE', credentials: 'include' });
-    await loadAutomations();
-    renderAutomations();
-}
-
-async function runDueAutomations() {
-    const res = await fetch(WA_AUTO + '?action=run-due', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    const json = await res.json();
-    alert(json.message || 'Processed');
-    await loadAutomations();
-    renderAutomations();
 }
 </script>
 </body>
