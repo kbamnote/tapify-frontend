@@ -127,6 +127,26 @@
                 </div>
 
                 <div class="config-card">
+                    <h2><i class="fas fa-chart-line"></i> Monthly Client Performance Reports</h2>
+                    <p class="subtitle">Automated monthly email summary sent to every active client (website visitors, page views, enquiries, leads, Google Business Profile &amp; WhatsApp campaigns)</p>
+                    <div class="info-grid" id="monthlyReportStats" style="margin-bottom:18px;">
+                        <div class="info-row"><label>Target Month</label><div class="value" id="mrMonth">Loading...</div></div>
+                        <div class="info-row"><label>Sent / Failed / Skipped</label><div class="value" id="mrCounts">—</div></div>
+                    </div>
+                    <div class="test-form" style="margin-bottom:12px;">
+                        <input type="email" id="mrTestEmail" placeholder="Recipient email for test monthly report">
+                        <button class="btn-test" id="mrTestBtn" onclick="sendTestMonthlyReport()"><i class="fas fa-paper-plane"></i> Send Test Report</button>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn-test" style="background:#153e3f;color:#fff;" onclick="previewMonthlyReport()"><i class="fas fa-eye"></i> Preview Report Email</button>
+                        <button class="btn-test" id="mrBatchBtn" style="background:#c9933a;color:#0d2829;font-weight:700;" onclick="runMonthlyBatch()"><i class="fas fa-bolt"></i> Send Monthly Reports to All Clients</button>
+                    </div>
+                    <p style="font-size:0.8rem;color:#6b7280;margin:14px 0 0;">
+                        Cron job (1st of every month at 09:00 IST): <code>0 9 1 * * php api/cron/monthly-performance-report.php</code> or HTTP <code>/api/cron/monthly-performance-report.php?key=CRON_SECRET</code>
+                    </p>
+                </div>
+
+                <div class="config-card">
                     <h2><i class="fas fa-question-circle"></i> Setup Guide</h2>
                     <p class="subtitle">How to configure email password</p>
                     <div class="setup-guide">
@@ -155,6 +175,7 @@ const API = 'https://app.tapify.co.in/api/email/';
 
 document.addEventListener('DOMContentLoaded', () => {
     loadStatus();
+    loadMonthlyReportStatus();
 });
 
 async function loadStatus() {
@@ -286,6 +307,81 @@ function showToast(message, type = 'success') {
     document.body.appendChild(toast);
     setTimeout(() => toast.classList.add('show'), 10);
     setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 5000);
+}
+
+async function loadMonthlyReportStatus() {
+    try {
+        const res = await fetch(`${API}monthly-report.php?action=status`, { credentials: 'include' });
+        const result = await res.json();
+        if (!result.success || !result.data) return;
+        const b = result.data.batch || {};
+        document.getElementById('mrMonth').textContent = b.report_month || result.data.default_month || '—';
+        document.getElementById('mrCounts').textContent = `${b.sent ?? 0} sent · ${b.failed ?? 0} failed · ${b.skipped ?? 0} skipped`;
+    } catch (e) {}
+}
+
+async function previewMonthlyReport() {
+    try {
+        const res = await fetch(`${API}monthly-report.php?action=preview`, { credentials: 'include' });
+        const result = await res.json();
+        if (!result.success) { showToast(result.message || 'Failed to load preview', 'error'); return; }
+        let modal = document.getElementById('mrPreviewModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'mrPreviewModal';
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+            modal.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:700px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;">
+                <div style="padding:14px 18px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">
+                    <strong id="mrPreviewSubject" style="color:#153e3f;"></strong>
+                    <button onclick="document.getElementById('mrPreviewModal').style.display='none'" style="border:none;background:#f3f4f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">Close</button>
+                </div>
+                <iframe id="mrPreviewFrame" style="border:none;width:100%;height:72vh;"></iframe>
+            </div>`;
+            document.body.appendChild(modal);
+        }
+        document.getElementById('mrPreviewSubject').textContent = result.data.subject;
+        document.getElementById('mrPreviewFrame').srcdoc = result.data.html;
+        modal.style.display = 'flex';
+    } catch (err) { showToast('Preview failed: ' + err.message, 'error'); }
+}
+
+async function sendTestMonthlyReport() {
+    const btn = document.getElementById('mrTestBtn');
+    const email = document.getElementById('mrTestEmail').value.trim();
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    try {
+        const res = await fetch(`${API}monthly-report.php?action=send-test`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ email })
+        });
+        const result = await res.json();
+        showToast(result.message, result.success ? 'success' : 'error');
+    } catch (err) { showToast('Failed: ' + err.message, 'error'); }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Test Report';
+}
+
+async function runMonthlyBatch() {
+    if (!confirm('Send the monthly performance report email to all eligible active clients for last month?')) return;
+    const btn = document.getElementById('mrBatchBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending batch...';
+    try {
+        const res = await fetch(`${API}monthly-report.php?action=run-batch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({})
+        });
+        const result = await res.json();
+        showToast(result.message, result.success ? 'success' : 'error');
+        loadMonthlyReportStatus();
+    } catch (err) { showToast('Batch failed: ' + err.message, 'error'); }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-bolt"></i> Send Monthly Reports to All Clients';
 }
 </script>
 

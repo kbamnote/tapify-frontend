@@ -52,6 +52,25 @@
         .btn-whatsapp { background: #25D366; color: white; border-color: #25D366; }
         .btn-call { background: #3b82f6; color: white; border-color: #3b82f6; }
         .status-select { padding: 7px 12px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-family: inherit; font-size: 0.8rem; font-weight: 600; background: #f9fafb; cursor: pointer; }
+        .dispatch-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 50px; font-size: 0.74rem; font-weight: 700; margin-left: 6px; }
+        .dispatch-badge.pending_dispatch { background: #fef3c7; color: #92400e; }
+        .dispatch-badge.packed { background: #e0f2fe; color: #0369a1; }
+        .dispatch-badge.shipped, .dispatch-badge.in_transit, .dispatch-badge.out_for_delivery { background: #ede9fe; color: #6d28d9; }
+        .dispatch-badge.delivered { background: #dcfce7; color: #15803d; }
+        .dispatch-badge.cancelled { background: #fee2e2; color: #b91c1c; }
+        .dispatch-strip { margin: 8px 0 10px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.8rem; color: #334155; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+        .btn-dispatch { background: #153e3f; color: #fff; border-color: #153e3f; }
+        .btn-invoice { background: #c9933a; color: #0d2829; border-color: #c9933a; }
+        .ord-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .ord-modal-backdrop.show { display: flex; }
+        .ord-modal { background: #fff; border-radius: 16px; max-width: 540px; width: 100%; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.22); }
+        .ord-modal-head { padding: 16px 20px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+        .ord-modal-head h3 { margin: 0; font-size: 1.05rem; color: #153e3f; }
+        .ord-modal-body { padding: 18px 20px; display: grid; gap: 12px; }
+        .ord-field label { display: block; font-size: 0.78rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+        .ord-field input, .ord-field select, .ord-field textarea { width: 100%; padding: 9px 12px; border: 1.5px solid #e2e8f0; border-radius: 9px; font-family: inherit; font-size: 0.86rem; }
+        .ord-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ord-modal-foot { padding: 14px 20px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 10px; }
         .empty-state { text-align: center; padding: 60px 20px; color: #9ca3af; }
         .empty-state i { font-size: 3rem; margin-bottom: 14px; display: block; opacity: .5; }
     </style>
@@ -110,15 +129,16 @@
             <div class="ord-container">
                 <div class="stats-row">
                     <div class="stat-card"><h3>Total Orders</h3><div class="value" id="cAll">0</div></div>
-                    <div class="stat-card new"><h3>New</h3><div class="value" id="cNew">0</div></div>
+                    <div class="stat-card new"><h3>Pending Dispatch</h3><div class="value" id="cPendingDispatch">0</div></div>
                     <div class="stat-card confirmed"><h3>Confirmed</h3><div class="value" id="cConfirmed">0</div></div>
                     <div class="stat-card completed"><h3>Completed</h3><div class="value" id="cCompleted">0</div></div>
                 </div>
 
                 <div class="filters-bar">
-                    <input type="text" id="search" placeholder="Search by customer, phone or product...">
+                    <input type="text" id="search" placeholder="Search by customer, phone, invoice, LR or product...">
                     <div class="filter-tabs">
                         <button class="filter-tab active" data-status="">All</button>
+                        <button class="filter-tab" data-status="pending_dispatch">Pending Dispatch</button>
                         <button class="filter-tab" data-status="new">New</button>
                         <button class="filter-tab" data-status="confirmed">Confirmed</button>
                         <button class="filter-tab" data-status="completed">Completed</button>
@@ -128,6 +148,81 @@
 
                 <div id="ordersList"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading orders...</div></div>
             </div>
+        </div>
+    </div>
+
+    <!-- Dispatch Update Modal -->
+    <div class="ord-modal-backdrop" id="dispatchModal">
+        <div class="ord-modal">
+            <div class="ord-modal-head">
+                <h3><i class="fas fa-truck"></i> Update Dispatch — <span id="dOrderLabel"></span></h3>
+                <button onclick="closeDispatchModal()" style="border:none;background:#f3f4f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">Close</button>
+            </div>
+            <div class="ord-modal-body">
+                <input type="hidden" id="dOrderId">
+                <div class="ord-field">
+                    <label>Dispatch Status</label>
+                    <select id="dStatus">
+                        <option value="pending_dispatch">Pending Dispatch</option>
+                        <option value="packed">Packed</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="in_transit">In Transit</option>
+                        <option value="out_for_delivery">Out for Delivery</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="ord-field-row">
+                    <div class="ord-field">
+                        <label>Courier Name</label>
+                        <input type="text" id="dCourier" placeholder="e.g. Delhivery, BlueDart, DTDC">
+                    </div>
+                    <div class="ord-field">
+                        <label>LR Number</label>
+                        <input type="text" id="dLr" placeholder="e.g. LR-984512">
+                    </div>
+                </div>
+                <div class="ord-field-row">
+                    <div class="ord-field">
+                        <label>Tracking Number</label>
+                        <input type="text" id="dTrackNo" placeholder="e.g. AWB123456789">
+                    </div>
+                    <div class="ord-field">
+                        <label>Expected Delivery Date</label>
+                        <input type="date" id="dEta">
+                    </div>
+                </div>
+                <div class="ord-field">
+                    <label>Tracking URL (optional)</label>
+                    <input type="url" id="dTrackUrl" placeholder="https://...">
+                </div>
+                <div class="ord-field">
+                    <label>Dispatch Notes (optional)</label>
+                    <textarea id="dNotes" rows="2" placeholder="Any delivery instructions or remarks"></textarea>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;color:#153e3f;cursor:pointer;">
+                    <input type="checkbox" id="dNotify" checked style="width:16px;height:16px;accent-color:#153e3f;">
+                    Notify customer automatically (Email &amp; WhatsApp)
+                </label>
+            </div>
+            <div class="ord-modal-foot">
+                <button class="btn-action" onclick="closeDispatchModal()">Cancel</button>
+                <button class="btn-action btn-dispatch" id="dSaveBtn" onclick="saveDispatch()"><i class="fas fa-check"></i> Save &amp; Notify Customer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Preview Modal -->
+    <div class="ord-modal-backdrop" id="invoiceModal">
+        <div class="ord-modal" style="max-width:680px;">
+            <div class="ord-modal-head">
+                <h3><i class="fas fa-file-invoice"></i> <span id="invTitle">Invoice</span></h3>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn-action btn-invoice" onclick="printInvoice()"><i class="fas fa-print"></i> Print / PDF</button>
+                    <button onclick="document.getElementById('invoiceModal').classList.remove('show')" style="border:none;background:#f3f4f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">Close</button>
+                </div>
+            </div>
+            <iframe id="invFrame" style="border:none;width:100%;height:72vh;"></iframe>
         </div>
     </div>
 
@@ -158,7 +253,7 @@ async function loadOrders() {
         ALL = (json.data && json.data.orders) || [];
         const c = (json.data && json.data.counts) || {};
         document.getElementById('cAll').textContent = c.all || 0;
-        document.getElementById('cNew').textContent = c.new || 0;
+        document.getElementById('cPendingDispatch').textContent = c.pending_dispatch || 0;
         document.getElementById('cConfirmed').textContent = c.confirmed || 0;
         document.getElementById('cCompleted').textContent = c.completed || 0;
         render();
@@ -170,13 +265,30 @@ async function loadOrders() {
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
+const DISPATCH_LABELS = {
+    pending_dispatch: 'Pending Dispatch',
+    packed: 'Packed',
+    shipped: 'Shipped',
+    in_transit: 'In Transit',
+    out_for_delivery: 'Out for Delivery',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled'
+};
+
 function render() {
     const q = document.getElementById('search').value.trim().toLowerCase();
     let rows = ALL;
-    if (statusFilter) rows = rows.filter(o => o.status === statusFilter);
+    if (statusFilter === 'pending_dispatch') {
+        rows = rows.filter(o => (o.dispatch_status || 'pending_dispatch') === 'pending_dispatch' && o.status !== 'cancelled');
+    } else if (statusFilter) {
+        rows = rows.filter(o => o.status === statusFilter);
+    }
     if (q) rows = rows.filter(o =>
         (o.customer_name || '').toLowerCase().includes(q) ||
         (o.customer_phone || '').toLowerCase().includes(q) ||
+        (o.invoice_number || '').toLowerCase().includes(q) ||
+        (o.lr_number || '').toLowerCase().includes(q) ||
+        (o.tracking_number || '').toLowerCase().includes(q) ||
         (o.item_title || '').toLowerCase().includes(q));
 
     const wrap = document.getElementById('ordersList');
@@ -188,13 +300,18 @@ function render() {
     wrap.innerHTML = rows.map(o => {
         const phone = (o.customer_phone || '').replace(/\D/g, '');
         const when = o.created_at ? new Date(o.created_at.replace(' ', 'T')).toLocaleString() : '';
+        const dKey = o.dispatch_status || 'pending_dispatch';
+        const dLbl = DISPATCH_LABELS[dKey] || dKey;
+        const hasDispatch = o.courier_name || o.lr_number || o.tracking_number || o.expected_delivery_date;
         return `
         <div class="order-card ${esc(o.status)}">
             <div class="order-top">
                 <div>
                     <span class="order-site"><i class="fas fa-globe"></i> ${esc(o.site_name || o.site_slug)}</span>
                     <span class="order-site" style="background:#eef2ff;color:#4338ca;margin-left:6px"><i class="fas fa-hashtag"></i> Order #${esc(o.id)}</span>
-                    <p class="order-item" style="margin-top:6px">${esc(o.item_title || 'Order')}</p>
+                    <span class="order-site" style="background:#f3f4f6;color:#1e293b;margin-left:6px"><i class="fas fa-file-invoice"></i> ${esc(o.invoice_number || '')}</span>
+                    <span class="dispatch-badge ${esc(dKey)}"><i class="fas fa-truck"></i> ${esc(dLbl)}</span>
+                    <p class="order-item" style="margin-top:6px">${esc(o.item_title || 'Order')} ${o.quantity > 1 ? '&times; ' + esc(o.quantity) : ''}</p>
                     <span class="order-price">${esc(o.price || '')}</span>
                     ${o.mrp ? `<span class="order-mrp">${esc(o.mrp)}</span>` : ''}
                     ${o.option_value ? `<div><span class="order-opt">${esc(o.option_label || 'Option')}: ${esc(o.option_value)}</span></div>` : ''}
@@ -206,8 +323,18 @@ function render() {
                 <span><i class="fas fa-phone"></i> <a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a></span>
                 ${o.customer_email ? `<span><i class="fas fa-envelope"></i> <a href="mailto:${esc(o.customer_email)}">${esc(o.customer_email)}</a></span>` : ''}
             </div>
+            ${hasDispatch ? `
+            <div class="dispatch-strip">
+                ${o.courier_name ? `<span><i class="fas fa-shipping-fast"></i> Courier: <strong>${esc(o.courier_name)}</strong></span>` : ''}
+                ${o.lr_number ? `<span>LR: <strong>${esc(o.lr_number)}</strong></span>` : ''}
+                ${o.tracking_number ? `<span>Tracking: <strong>${esc(o.tracking_number)}</strong></span>` : ''}
+                ${o.expected_delivery_date ? `<span>ETA: <strong>${esc(o.expected_delivery_date)}</strong></span>` : ''}
+                ${o.tracking_url ? `<a href="${esc(o.tracking_url)}" target="_blank" rel="noopener" style="color:#153e3f;font-weight:700;">Track &rarr;</a>` : ''}
+            </div>` : ''}
             <div class="order-foot">
                 <div class="order-actions">
+                    <button class="btn-action btn-dispatch" onclick="openDispatchModal(${o.id})"><i class="fas fa-truck"></i> Update Dispatch</button>
+                    <button class="btn-action btn-invoice" onclick="viewInvoice(${o.id})"><i class="fas fa-file-invoice"></i> Invoice</button>
                     ${phone ? `<a class="btn-action btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/${phone}"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}
                     ${phone ? `<a class="btn-action btn-call" href="tel:${esc(o.customer_phone)}"><i class="fas fa-phone"></i> Call</a>` : ''}
                 </div>
@@ -218,6 +345,77 @@ function render() {
             </div>
         </div>`;
     }).join('');
+}
+
+function openDispatchModal(id) {
+    const o = ALL.find(x => String(x.id) === String(id));
+    if (!o) return;
+    document.getElementById('dOrderId').value = o.id;
+    document.getElementById('dOrderLabel').textContent = '#' + o.id + ' (' + (o.invoice_number || '') + ')';
+    document.getElementById('dStatus').value = o.dispatch_status || 'pending_dispatch';
+    document.getElementById('dCourier').value = o.courier_name || '';
+    document.getElementById('dLr').value = o.lr_number || '';
+    document.getElementById('dTrackNo').value = o.tracking_number || '';
+    document.getElementById('dEta').value = o.expected_delivery_date || '';
+    document.getElementById('dTrackUrl').value = o.tracking_url || '';
+    document.getElementById('dNotes').value = o.dispatch_notes || '';
+    document.getElementById('dNotify').checked = true;
+    document.getElementById('dispatchModal').classList.add('show');
+}
+
+function closeDispatchModal() {
+    document.getElementById('dispatchModal').classList.remove('show');
+}
+
+async function saveDispatch() {
+    const btn = document.getElementById('dSaveBtn');
+    const id = document.getElementById('dOrderId').value;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    try {
+        const res = await fetch(ORDERS_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+                id: Number(id),
+                dispatch_status: document.getElementById('dStatus').value,
+                courier_name: document.getElementById('dCourier').value.trim(),
+                lr_number: document.getElementById('dLr').value.trim(),
+                tracking_number: document.getElementById('dTrackNo').value.trim(),
+                expected_delivery_date: document.getElementById('dEta').value,
+                tracking_url: document.getElementById('dTrackUrl').value.trim(),
+                dispatch_notes: document.getElementById('dNotes').value.trim(),
+                notify_customer: document.getElementById('dNotify').checked
+            })
+        });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.message);
+        closeDispatchModal();
+        loadOrders();
+    } catch (e) {
+        alert('Could not save dispatch details: ' + (e.message || ''));
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check"></i> Save & Notify Customer';
+}
+
+async function viewInvoice(id) {
+    try {
+        const res = await fetch(`${ORDERS_API}?action=invoice&id=${id}`, { credentials: 'include' });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.message);
+        document.getElementById('invTitle').textContent = json.data.invoice_number || ('Order #' + id);
+        document.getElementById('invFrame').srcdoc = json.data.html;
+        document.getElementById('invoiceModal').classList.add('show');
+    } catch (e) {
+        alert('Could not load invoice.');
+    }
+}
+
+function printInvoice() {
+    const frame = document.getElementById('invFrame');
+    if (frame && frame.contentWindow) frame.contentWindow.print();
 }
 
 async function setStatus(id, status) {

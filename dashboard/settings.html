@@ -154,6 +154,40 @@
                 <!-- About -->
                 <div class="settings-card">
                     <div class="settings-card-header">
+                        <i style="background:rgba(201,147,58,0.12);color:#c9933a"><i class="fas fa-chart-line"></i></i>
+                        <div>
+                            <h3>Monthly Performance Report</h3>
+                            <p>Receive a monthly summary of your website, enquiries, Google Business &amp; WhatsApp performance</p>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="label">
+                            <i class="fas fa-envelope-open-text"></i>
+                            <div class="label-text">
+                                <strong>Email me my monthly report</strong>
+                                <small id="mrPrefHint">Sent automatically on the 1st of every month from Tapify Official</small>
+                            </div>
+                        </div>
+                        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                            <input type="checkbox" id="mrPrefToggle" checked onchange="toggleMonthlyReportPref(this.checked)" style="width:18px;height:18px;accent-color:#153e3f;cursor:pointer;">
+                            <span id="mrPrefState" style="font-size:0.82rem;font-weight:600;color:#153e3f;">Enabled</span>
+                        </label>
+                    </div>
+                    <a href="#" onclick="previewMyMonthlyReport(event)" class="setting-row">
+                        <div class="label">
+                            <i class="fas fa-eye"></i>
+                            <div class="label-text">
+                                <strong>Preview Last Month's Report</strong>
+                                <small>See your latest website, leads, Google Business &amp; WhatsApp stats</small>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right arrow"></i>
+                    </a>
+                </div>
+
+                <!-- About -->
+                <div class="settings-card">
+                    <div class="settings-card-header">
                         <i style="background:rgba(16,185,129,0.1);color:#10b981"><i class="fas fa-info-circle"></i></i>
                         <div>
                             <h3>About Tapify</h3>
@@ -209,6 +243,63 @@
 
 <script src="../admin.js"></script>
 <script>
+const MR_API = 'https://app.tapify.co.in/api/email/monthly-report.php';
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch(`${MR_API}?action=status`, { credentials: 'include' });
+        const json = await res.json();
+        if (json.success && json.data) {
+            const on = !!json.data.enabled;
+            const toggle = document.getElementById('mrPrefToggle');
+            const state = document.getElementById('mrPrefState');
+            if (toggle) toggle.checked = on;
+            if (state) state.textContent = on ? 'Enabled' : 'Paused';
+        }
+    } catch (e) {}
+});
+
+async function toggleMonthlyReportPref(enabled) {
+    const state = document.getElementById('mrPrefState');
+    if (state) state.textContent = enabled ? 'Enabled' : 'Paused';
+    try {
+        await fetch(`${MR_API}?action=preference`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ enabled })
+        });
+    } catch (e) {}
+}
+
+async function previewMyMonthlyReport(e) {
+    e.preventDefault();
+    try {
+        const res = await fetch(`${MR_API}?action=preview`, { credentials: 'include' });
+        const json = await res.json();
+        if (!json.success) { alert(json.message || 'Could not load preview'); return; }
+        let modal = document.getElementById('mrClientModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'mrClientModal';
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+            modal.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:700px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;">
+                <div style="padding:14px 18px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">
+                    <strong id="mrClientSub" style="color:#153e3f;"></strong>
+                    <button onclick="document.getElementById('mrClientModal').style.display='none'" style="border:none;background:#f3f4f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">Close</button>
+                </div>
+                <iframe id="mrClientFrame" style="border:none;width:100%;height:72vh;"></iframe>
+            </div>`;
+            document.body.appendChild(modal);
+        }
+        document.getElementById('mrClientSub').textContent = json.data.subject;
+        document.getElementById('mrClientFrame').srcdoc = json.data.html;
+        modal.style.display = 'flex';
+    } catch (err) {
+        alert('Failed to load report preview');
+    }
+}
+
 function confirmLogout(e) {
     e.preventDefault();
     if (confirm('Are you sure you want to logout?')) {
