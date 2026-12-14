@@ -120,15 +120,20 @@
 <div class="pp-wrap">
     <div class="pp-hero">
         <h1>One plan. Everything included.</h1>
-        <p>No tiers, no locked features, no upsells. Pick monthly or yearly and you get the whole of Tapify.</p>
+        <p>No tiers, no locked features, no upsells. One price, and you get the whole of Tapify.</p>
     </div>
 
     <div id="notice"></div>
 
+    <!-- Monthly is off while Tapify is sold as a single one-time price.
+         Uncomment to bring the two-cycle toggle back; render() still handles
+         both cycles, and `cycle` below stays 'yearly' until it returns. -->
+    <!--
     <div class="pp-toggle" id="toggle">
         <button data-cycle="monthly">Monthly</button>
         <button data-cycle="yearly" class="pp-on">Yearly<span class="pp-savetag" id="savetag">SAVE ₹1,989</span></button>
     </div>
+    -->
 
     <div class="pp-panel">
 
@@ -149,7 +154,7 @@
                     <span class="pp-lbl" id="billPlanLbl">Plan (yearly)</span>
                     <span id="billPlan">₹9,999</span>
                 </div>
-                <div class="pp-row">
+                <div class="pp-row" id="billSetupRow">
                     <span class="pp-lbl">Setup &amp; onboarding<small>one time, first payment only</small></span>
                     <span id="billSetup">₹1,999</span>
                 </div>
@@ -221,7 +226,7 @@
     </div>
 
     <p class="pp-foot">
-        The ₹1,999 setup fee is charged once, on your first payment only — renewals are the plan price plus GST.<br>
+        This is a one-time payment — there is no separate setup fee and nothing renews automatically.<br>
         Ad spend and WhatsApp messages are paid from your Tapify wallet and are not included in the plan fee.
     </p>
 </div>
@@ -251,8 +256,8 @@ const LIST = API + '/api/plans/list.php';
    one figure and the gateway would take another. The values below are only
    the fallback for a failed fetch, so the page still renders something
    sensible if the API is unreachable. */
-let PRICE = { monthly: 999, yearly: 9999 };
-let SETUP = 1999;
+let PRICE = { monthly: 999, yearly: 29999 };
+let SETUP = 0;
 let GST   = 0.18;
 
 async function loadPricing() {
@@ -276,6 +281,8 @@ async function loadPricing() {
 }
 
 let cycle = 'yearly';
+// One-time pricing: no second charge to announce, and no cycle to switch.
+const SHOW_RENEWAL = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -312,6 +319,8 @@ function render() {
     document.getElementById('billPlanLbl').textContent = cycle === 'yearly' ? 'Plan (yearly)' : 'Plan (monthly)';
     document.getElementById('billPlan').textContent  = inr(plan);
     document.getElementById('billSetup').textContent = inr(SETUP);
+    const setupRow = document.getElementById('billSetupRow');
+    if (setupRow) setupRow.style.display = SETUP > 0 ? '' : 'none';
     document.getElementById('billGst').textContent   = inr(gst);
 
     // Rate and amount from the same source, so they cannot disagree.
@@ -320,14 +329,18 @@ function render() {
     document.getElementById('gstNote').textContent = pct ? 'plus ' + pct + '% GST' : 'no GST';
     document.getElementById('billTotal').textContent = inr(today);
 
-    document.getElementById('billAfter').textContent =
-        'Then ' + inr(later) + ' ' + (cycle === 'yearly' ? 'a year' : 'a month')
-        + (GST > 0 ? ', GST included' : '') + '. Cancel any time.';
+    // Nothing is charged again while Tapify is sold as a one-time price, so
+    // the renewal line is cleared rather than left saying "Then ₹X a year".
+    // SHOW_RENEWAL goes back to true with the monthly toggle above.
+    document.getElementById('billAfter').textContent = SHOW_RENEWAL
+        ? 'Then ' + inr(later) + ' ' + (cycle === 'yearly' ? 'a year' : 'a month')
+          + (GST > 0 ? ', GST included' : '') + '. Cancel any time.'
+        : '';
 
     // The real saving, computed rather than asserted: 12 months at the monthly
     // price against one year up front.
     const save = PRICE.monthly * 12 - PRICE.yearly;
-    const tag = document.getElementById('savetag');
+    const tag = document.getElementById('savetag');     // null while monthly is off
     const line = document.getElementById('saving');
 
     // Only claim a saving when there is one. Prices come from the server now,
@@ -335,21 +348,19 @@ function render() {
     // when they did not, this advertised "SAVE -₹9,987", which is worse than
     // saying nothing at all.
     if (save > 0) {
-        tag.textContent = 'SAVE ' + inr(save);
-        tag.style.display = '';
-        line.textContent = cycle === 'yearly'
+        if (tag) { tag.textContent = 'SAVE ' + inr(save); tag.style.display = ''; }
+        if (line) line.textContent = cycle === 'yearly'
             ? 'You save ' + inr(save) + ' against paying monthly.'
             : 'Pay yearly and save ' + inr(save) + '.';
     } else {
-        tag.textContent = '';
-        tag.style.display = 'none';
-        line.textContent = '';
+        if (tag) { tag.textContent = ''; tag.style.display = 'none'; }
+        if (line) line.textContent = '';
     }
 
     document.getElementById('buyLabel').textContent = 'Pay ' + inr(today);
 }
 
-document.getElementById('toggle').addEventListener('click', e => {
+document.getElementById('toggle')?.addEventListener('click', e => {
     const btn = e.target.closest('button[data-cycle]');
     if (!btn) return;
     cycle = btn.dataset.cycle;
