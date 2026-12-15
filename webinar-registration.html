@@ -1724,6 +1724,20 @@ form.addEventListener('submit', async (e) => {
       content_category: 'webinar_registration'
     });
 
+    // Same moment, for Google Tag Manager. Registration is an AJAX post and
+    // the success state is rendered in place, so the URL never changes --
+    // there is no thank-you page for a Page View trigger to match. GTM has to
+    // be told, which is what this push is for: fire the Google Ads conversion
+    // on the custom event "webinar_registration".
+    //
+    // Guarded because an ad blocker can stop gtm.js from ever defining
+    // dataLayer, and a registration must never fail over analytics.
+    (window.dataLayer = window.dataLayer || []).push({
+      event: 'webinar_registration',
+      webinar: WEBINAR.slug,
+      utm_source: utm || '(none)'
+    });
+
     celebrate(String(data.name || '').trim(), j.data || {});
   } catch (err) {
     msg.className = 'msg err';
