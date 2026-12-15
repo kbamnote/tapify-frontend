@@ -7,6 +7,15 @@
 <meta name="description" content="A free 90-minute live session on growing your business with Tapify: get found on Google, collect reviews, never miss a WhatsApp enquiry, and turn a card tap into a customer. Sunday 20 December, 11:30 AM.">
 <link rel="canonical" href="https://www.tapify.co.in/webinar-registration">
 
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T9T547VJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
+
 <!-- ===================================================================
      META PIXEL
 
@@ -27,7 +36,7 @@ window.tapifyTrack = function () {};  // replaced below once an id is set
 
 (function () {
   var id = window.TAPIFY_META_PIXEL_ID;
-  if (!id || !/^d{8,20}$/.test(id)) {
+  if (!id || !/^\d{8,20}$/.test(id)) {
     // No id configured. Said out loud rather than failing quietly: a landing
     // page with no pixel looks identical to one with a working pixel, and
     // being able to measure the ads is the whole reason this is here.
