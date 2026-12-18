@@ -200,7 +200,7 @@
     async function api(path, opts) {
         const r = await fetch(API + '/api/google/gbp/' + path, Object.assign({
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: opts && opts.body != null ? { 'Content-Type': 'application/json' } : {},
         }, opts || {}));
         const j = await r.json().catch(() => ({}));
         if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
@@ -1386,7 +1386,7 @@
     async function revApi(path, opts) {
         const r = await fetch(REV_API + path, Object.assign({
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: opts && opts.body != null ? { 'Content-Type': 'application/json' } : {},
         }, opts || {}));
         const j = await r.json().catch(() => ({}));
         if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));

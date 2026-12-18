@@ -121,7 +121,7 @@
         const r = await fetch(API + '/api/leads/' + path, {
             method: body ? 'POST' : 'GET',
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: body ? { 'Content-Type': 'application/json' } : {},
             body: body ? JSON.stringify(body) : undefined,
         });
         const j = await r.json().catch(() => ({}));

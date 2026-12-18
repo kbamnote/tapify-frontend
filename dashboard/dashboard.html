@@ -180,10 +180,8 @@
         }
 
         /**
-         * Every tile has its own source, and one dead endpoint must not blank
-         * the page — so each is settled independently and a failed one shows a
-         * dash rather than a zero. A zero would read as "you have no orders"
-         * when the truth is "we could not ask".
+         * Load all four counts in one request. During a rolling backend deploy,
+         * fall back to the individual endpoints so each tile can still load.
          */
         function load() {
             const tileData = {};
@@ -195,10 +193,16 @@
                 inqD: '/api/sites/inquiries.php?summary=1',
                 apptD: '/api/sites/appointments.php?summary=1'
             };
-            Object.entries(endpoints).forEach(([key, path]) => {
-                data(get(path)).then(result => {
-                    tileData[key] = result;
-                    renderTiles(tileData);
+            data(get('/api/sites/dashboard-summary.php')).then(summary => {
+                if (summary) {
+                    renderTiles(summary);
+                    return;
+                }
+                Object.entries(endpoints).forEach(([key, path]) => {
+                    data(get(path)).then(result => {
+                        tileData[key] = result;
+                        renderTiles(tileData);
+                    });
                 });
             });
             data(fetchCurrentUser()).then(renderLegacy);
@@ -207,6 +211,10 @@
 
         function renderTiles({ sitesD, ordersD, inqD, apptD }) {
             const siteList = (sitesD && sitesD.sites) || null;
+            const siteCounts = (sitesD && sitesD.counts) || (siteList && {
+                all: siteList.length,
+                live: siteList.filter(s => s.published_at).length
+            });
             const o = (ordersD && ordersD.counts) || null;
             const i = (inqD && inqD.counts) || null;
             const a = (apptD && (apptD.stats || apptD.counts)) || null;
@@ -222,8 +230,8 @@
             // round-trip before the page starts loading.
             const tiles = [
                 { href: 'website-builder',   ico: 'fa-solid fa-globe',
-                  val: siteList ? siteList.length : null,
-                  sub: siteList ? siteList.filter(s => s.published_at).length + ' live' : '',
+                  val: siteCounts ? siteCounts.all : null,
+                  sub: siteCounts ? siteCounts.live + ' live' : '',
                   lab: 'My websites' },
                 { href: 'site-orders',       ico: 'fa-solid fa-receipt',
                   val: o ? (o.all || 0) : null,
@@ -272,7 +280,7 @@
             const cached = rangeCache.get(range);
             if (cached && cached.expires > Date.now()) return cached.promise;
             const entry = { expires: Infinity };
-            entry.promise = get('/api/sites/views.php?range=' + encodeURIComponent(range)).then(r => {
+            entry.promise = get('/api/sites/views.php?range_only=1&range=' + encodeURIComponent(range)).then(r => {
                 if (!r || !r.success) throw new Error('Could not load website views');
                 entry.expires = Date.now() + 30000;
                 return r.data || {};
