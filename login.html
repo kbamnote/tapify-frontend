@@ -568,7 +568,8 @@
                         } else if (user.role === 'staff') {
                             window.location.href = '/admin/vcards';
                         } else {
-                            window.location.href = '/dashboard/dashboard';
+                            const reviewLink = new URLSearchParams(window.location.search).get('next') === 'google-reviews';
+                            window.location.href = reviewLink ? '/dashboard/google-business?tab=reviews' : '/dashboard/dashboard';
                         }
                     }, 1500);
                 } else {

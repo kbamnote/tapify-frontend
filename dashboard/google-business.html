@@ -271,6 +271,8 @@
         // consent screen (see callback.php), so say what happened before the
         // page quietly reloads the connection underneath.
         const q = new URLSearchParams(location.search);
+        const requestedTab = q.get('tab');
+        if (TABS.some(([key]) => key === requestedTab)) tab = requestedTab;
         if (q.get('status')) {
             document.getElementById('flash').innerHTML = q.get('status') === 'success'
                 ? '<div class="card" style="border-color:#9ccfae;background:#f1faf4">Google Business Profile connected.</div>'
@@ -653,7 +655,7 @@
               <div class="card">
                 <div class="stat-row">
                   <div class="stat"><b>${esc(d.total || 0)}</b><span>Reviews</span></div>
-                  <div class="stat"><b>${esc((d.average || 0).toFixed ? d.average.toFixed(1) : d.average || 0)}</b><span>Average</span></div>
+                  <div class="stat"><b>${esc(Number(d.average || 0).toFixed(1))}</b><span>Average</span></div>
                   <div class="stat"><b>${esc(d.unanswered || 0)}</b><span>Unanswered</span></div>
                 </div>
               </div>

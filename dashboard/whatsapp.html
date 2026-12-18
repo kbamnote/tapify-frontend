@@ -355,7 +355,6 @@
         </div>
     </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="../admin.js"></script>
 <script src="../js/leadImport.js"></script>
 <script>
@@ -371,6 +370,7 @@ const WA_AI       = 'https://app.tapify.co.in/api/ai/chatbot-config.php';
 const POLL_MS     = 15000;   // no websocket through the proxy, so poll
 
 let status = null, convos = [], activePhone = null, templates = [], pollTimer = null;
+let convoRequest = null, convoRequestStatus = null, threadRequest = 0, refreshing = false;
 // Rate card + wallet balance, and the ready-made set with its state on this
 // number. Neither is required for the inbox to work — a failure to load either
 // must never stop someone answering a customer.
@@ -391,7 +391,14 @@ let labels = [], labelBusy = false, labelMsg = '', labelErr = false, labelPicker
 let chatFilter = 'all', chatSearch = '', showNewLabelBar = false;
 
 async function loadLabels() {
-    try { labels = await api('labels') || []; } catch (_) { labels = []; }
+    const connection = status;
+    try {
+        const result = await api('labels');
+        if (status !== connection) return;
+        if (Array.isArray(result)) labels = result;
+    } catch (_) {}
+    renderFilterBar();
+    if (convos.length) paintConvos();
 }
 
 /** The labels one chat belongs to. */
@@ -413,6 +420,7 @@ async function api(action, opts = {}) {
         credentials: 'include',
         headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
         body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: (opts.method || 'GET') === 'GET' ? crmRequestTimeout(20000) : undefined,
     });
     if (res.status === 401) { window.location.href = '../login'; throw new Error('auth'); }
     const json = await res.json().catch(() => ({}));
@@ -423,16 +431,23 @@ async function api(action, opts = {}) {
 }
 
 async function boot() {
+    clearInterval(pollTimer);
+    status = null;
+    convos = []; labels = []; activePhone = null; templates = [];
+    pricing = null; library = null; health = null;
+    render('<div id="waBoot" class="empty-state"><i class="fas fa-spinner fa-spin"></i>Checking WhatsApp connection…<button class="btn-ghost" onclick="showAi()">AI Chatbot</button><button class="btn-ghost" onclick="showQr()">QR code</button></div>');
+    const loading = document.getElementById('waBoot');
+    let nextStatus;
     try {
-        status = await api('status');
+        nextStatus = await api('status');
     } catch (e) {
-        return render(`<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`);
+        if (!loading.isConnected) return;
+        return render(`<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}<button class="btn-wa" onclick="boot()">Retry</button><button class="btn-ghost" onclick="showAi()">AI Chatbot</button><button class="btn-ghost" onclick="showQr()">QR code</button></div>`);
     }
-    if (!status.connected) return renderConnect();
-    renderInbox();
-    await loadConvos();
-    loadPricing();                               // fills the charges strip
-    pollTimer = setInterval(refresh, POLL_MS);
+    if (!loading.isConnected) return;
+    status = nextStatus;
+    if (!status || !status.connected) return renderConnect();
+    showInbox();
 }
 
 /* ── message charges ───────────────────────────────────────────────────────
@@ -440,7 +455,7 @@ async function boot() {
    card prices the actual debit, so what is shown is what is charged.        */
 async function loadPricing() {
     try {
-        const res = await fetch(WA_PRICING, { credentials: 'include' });
+        const res = await fetch(WA_PRICING, { credentials: 'include', signal: crmRequestTimeout(15000) });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.success !== false) {
             pricing = json.data || null;
@@ -826,13 +841,13 @@ function chargesAndStarterHtml() {
 }
 
 function render(html) { document.getElementById('waRoot').innerHTML = html; }
-function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+function isView(view) { return !!document.querySelector('.wa-bar[data-view="' + view + '"]'); }
 
 /* ── not connected ─────────────────────────────────────────────────────── */
 async function renderConnect() {
-    let cfg = { ready: false };
-    try { cfg = (await (await fetch(WA_CONNECT, { credentials: 'include' })).json()).data || {}; } catch (_) {}
-
     render(`
       <div class="wa-connect">
         <div class="wa-icon"><i class="fab fa-whatsapp"></i></div>
@@ -842,14 +857,15 @@ async function renderConnect() {
           own WhatsApp Business number — automatically. You'll also get a shared inbox
           for everything customers send back.
         </p>
-        <button class="btn-wa" id="btnConnect" ${cfg.ready ? '' : 'disabled'}>
+        <button class="btn-wa" id="btnConnect" disabled>
           <i class="fab fa-whatsapp"></i> Connect WhatsApp
         </button>
-        ${cfg.ready ? '' : '<p style="margin-top:14px;font-size:.82rem;color:#9ca3af">WhatsApp onboarding is not enabled on your account yet. Please contact Tapify support.</p>'}
+        <p id="connectStatus" style="margin-top:14px;font-size:.82rem;color:#9ca3af">Checking availability…</p>
         <p class="wa-or">
           Just want a QR code for your counter?
           <a href="#" id="btnQrAnyway">Make one now</a> — that works without connecting anything.
         </p>
+        <p class="wa-or"><a href="#" onclick="showAi();return false;">Configure AI chatbot for Messenger and Instagram</a></p>
         <div class="wa-note">
           <strong>Before you start:</strong> the number you connect must <em>not</em> be signed in
           to the normal WhatsApp or WhatsApp Business app. If it is, delete that account
@@ -857,13 +873,25 @@ async function renderConnect() {
         </div>
       </div>`);
 
-    if (cfg.ready) document.getElementById('btnConnect').addEventListener('click', () => startSignup(cfg));
-
     // A QR code needs a phone number and nothing else — no WABA, no Meta
     // onboarding. Reaching it only from the connected view would have shut
     // out exactly the shops it is most useful to, so there is a way in here.
     const qrLink = document.getElementById('btnQrAnyway');
     if (qrLink) qrLink.addEventListener('click', function (e) { e.preventDefault(); showQr(); });
+    const connectButton = document.getElementById('btnConnect');
+    const connectMessage = document.getElementById('connectStatus');
+    try {
+        const res = await fetch(WA_CONNECT, { credentials: 'include', signal: crmRequestTimeout(15000) });
+        const json = await res.json();
+        if (!res.ok || json.success === false) throw new Error(json.message || 'Could not check WhatsApp availability');
+        const cfg = json.data || {};
+        if (!connectButton.isConnected) return;
+        connectButton.disabled = !cfg.ready;
+        connectMessage.textContent = cfg.ready ? '' : 'WhatsApp onboarding is not enabled on your account yet. Please contact Tapify support.';
+        if (cfg.ready) connectButton.addEventListener('click', () => startSignup(cfg));
+    } catch (e) {
+        if (connectButton.isConnected) connectMessage.innerHTML = 'Could not check WhatsApp availability. <button class="btn-ghost" onclick="renderConnect()">Retry</button>';
+    }
 }
 
 /* Meta Embedded Signup. The popup returns an auth code plus the customer's
@@ -948,8 +976,9 @@ async function disconnect() {
 /* ── connected: inbox ──────────────────────────────────────────────────── */
 /** The bar shown above whichever view is active. */
 function barHtml(view) {
+    if (!status || !status.connected) return `<div class="wa-bar" data-view="${view}"><button class="btn-ghost" onclick="boot()">Back to WhatsApp</button><span class="spacer"></span><button class="wa-tab ${view === 'ai' ? 'active' : ''}" onclick="showAi()">AI Chatbot</button><button class="wa-tab ${view === 'qr' ? 'active' : ''}" onclick="showQr()">QR code</button></div>`;
     return `
-      <div class="wa-bar">
+      <div class="wa-bar" data-view="${view}">
         <span class="wa-dot"></span>
         <span class="num">${esc(status.displayPhone || 'Connected')}</span>
         <span class="biz">${esc(status.name || '')}</span>
@@ -998,8 +1027,11 @@ function renderInbox() {
 
 function showInbox() {
     clearInterval(pollTimer);
+    activePhone = null;
     renderInbox();
-    loadLabels().then(loadConvos);
+    if (convos.length) { renderFilterBar(); paintConvos(); }
+    loadLabels();
+    loadConvos();
     paintCostStrip();                            // from cache, so it never flashes
     loadPricing();
     pollTimer = setInterval(refresh, POLL_MS);
@@ -1049,9 +1081,10 @@ function renderFilterBar() {
     const bar = document.getElementById('waFilterBar');
     if (!bar) return;
     const unreadChats = convos.filter(c => Number(c.unread) > 0).length;
+    const knownPhones = new Set(convos.map(c => c.phone));
     const labelPills = labels.map(l => {
         const key = 'label:' + l.id;
-        const cnt = (l.phones || []).filter(p => convos.some(c => c.phone === p)).length;
+        const cnt = (l.phones || []).filter(p => knownPhones.has(p)).length;
         const active = chatFilter === key;
         return `<button type="button" class="wa-filter-pill ${active ? 'active' : ''}" onclick="setChatFilter('${esc(key)}')">
             <span style="width:8px;height:8px;border-radius:50%;background:${esc(l.color || '#25d366')};display:inline-block;"></span>
@@ -1076,7 +1109,7 @@ function paintConvos() {
         rows = rows.filter(c => Number(c.unread) > 0);
     } else if (chatFilter.startsWith('label:')) {
         const lid = chatFilter.slice(6);
-        const lbl = labels.find(l => l.id === lid);
+        const lbl = labels.find(l => String(l.id) === lid);
         const set = new Set((lbl && lbl.phones) || []);
         rows = rows.filter(c => set.has(c.phone));
     }
@@ -1110,36 +1143,61 @@ function paintConvos() {
 }
 
 async function loadConvos() {
-    try {
-        convos = await api('conversations');
-    } catch (e) {
-        return document.getElementById('convoList').innerHTML =
-            `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`;
-    }
-    renderFilterBar();
-    paintConvos();
+    if (convoRequest && status === convoRequestStatus) return convoRequest;
+    const connection = status;
+    const request = api('conversations').then(result => {
+        if (status !== connection) return;
+        if (!Array.isArray(result)) throw new Error('Invalid conversation response');
+        convos = result;
+        renderFilterBar();
+        paintConvos();
+    }).catch(e => {
+        if (status !== connection) return;
+        const list = document.getElementById('convoList');
+        if (list && !convos.length) list.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}<button class="btn-ghost" onclick="loadConvos()">Retry</button></div>`;
+    }).finally(() => { if (convoRequest === request) convoRequest = null; });
+    convoRequest = request;
+    convoRequestStatus = connection;
+    return request;
 }
 
-async function openThread(phone) {
+async function openThread(phone, quiet = false) {
+    const request = ++threadRequest;
     activePhone = phone;
-    loadConvos();
+    if (!quiet) paintConvos();
     const pane = document.getElementById('threadPane');
-    pane.innerHTML = '<div class="empty-state" style="margin:auto"><i class="fas fa-spinner fa-spin"></i>Loading…</div>';
+    if (!pane) return;
+    if (!quiet) pane.innerHTML = '<div class="empty-state" style="margin:auto"><i class="fas fa-spinner fa-spin"></i>Loading…</div>';
 
     let msgs = [];
     try { msgs = await api('thread', { qs: '&phone=' + encodeURIComponent(phone) }); }
-    catch (e) { pane.innerHTML = `<div class="empty-state" style="margin:auto">${esc(e.message)}</div>`; return; }
+    catch (e) { if (!quiet && request === threadRequest && pane.isConnected) pane.innerHTML = `<div class="empty-state" style="margin:auto">${esc(e.message)}</div>`; return; }
+    if (request !== threadRequest || !pane.isConnected || phone !== activePhone) return;
+    if (!Array.isArray(msgs)) return;
+    if (!quiet) { const c = convos.find(c => c.phone === phone); if (c) c.unread = 0; paintConvos(); }
+    const draft = pane.querySelector('#replyBox');
+    if (quiet && ((draft && (draft.value.trim() || draft.disabled)) || pane.querySelector('#tplPick'))) return;
 
     // Free text only delivers within 24h of their last inbound message. Work it
     // out here so the composer can say so BEFORE they type a reply that would
     // be rejected by Meta.
     const lastIn = [...msgs].reverse().find(m => m.direction === 'in');
     const open = lastIn && (Date.now() - new Date(lastIn.createdAt).getTime()) < 24 * 3600 * 1000;
+    const messageHtml = msgs.map(renderMsg).join('') || '<div class="empty-state">No messages</div>';
+    const previousMessages = pane.querySelector('#msgs');
+    if (quiet && open && draft && previousMessages) {
+        if (previousMessages.innerHTML !== messageHtml) {
+            const nearBottom = previousMessages.scrollHeight - previousMessages.scrollTop - previousMessages.clientHeight < 40;
+            previousMessages.innerHTML = messageHtml;
+            if (nearBottom) previousMessages.scrollTop = previousMessages.scrollHeight;
+        }
+        return;
+    }
 
     pane.innerHTML = `
       <div class="wa-panel-head">${esc(msgs[0]?.name || phone)}</div>
       <div id="threadLabels">${threadLabelsHtml(phone)}</div>
-      <div class="wa-msgs" id="msgs">${msgs.map(renderMsg).join('') || '<div class="empty-state">No messages</div>'}</div>
+      <div class="wa-msgs" id="msgs">${messageHtml}</div>
       <div class="wa-compose">
         ${open ? '' : `<div class="wa-window">
             <strong>24-hour window closed.</strong> ${esc(msgs[0]?.name || 'This contact')} hasn't messaged you in the
@@ -1181,6 +1239,7 @@ async function loadTemplates() {
         // rather than being absent — an empty picker reads as a broken feature,
         // which is the wrong conclusion while Meta is still reviewing.
         templates = await api('templates', { qs: '&includePending=1' });
+        if (!sel.isConnected) return;
         if (!templates.length) {
             sel.innerHTML = '<option value="">No templates yet — add the ready-made set</option>';
         } else {
@@ -1197,13 +1256,15 @@ async function loadTemplates() {
 
 async function sendReply() {
     const box = document.getElementById('replyBox');
+    if (!box || box.disabled) return;
+    const phone = activePhone;
     const body = (box.value || '').trim();
     if (!body) return;
     box.disabled = true;
     try {
-        await api('send', { method: 'POST', body: { phone: activePhone, body } });
+        await api('send', { method: 'POST', body: { phone, body } });
         box.value = '';
-        openThread(activePhone);
+        if (activePhone === phone && box.isConnected) openThread(phone);
         loadConvos();
     } catch (e) {
         // The server re-checks the window; if it closed while typing, say why.
@@ -1241,6 +1302,8 @@ function renderTplParams() {
 
 async function sendTemplate() {
     const sel = document.getElementById('tplPick');
+    if (!sel || sel.disabled) return;
+    const phone = activePhone;
     const templateName = sel && sel.value;
     if (!templateName) { alert('Choose a template first.'); return; }
     const t = (templates || []).find(x => x.name === templateName);
@@ -1254,14 +1317,15 @@ async function sendTemplate() {
         if (!v) { alert('Fill in the value for {{' + i + '}} before sending.'); return; }
         params.push(v);
     }
+    sel.disabled = true;
     try {
-        await api('send', { method: 'POST', body: { phone: activePhone, templateName, params } });
-        openThread(activePhone);
+        await api('send', { method: 'POST', body: { phone, templateName, params } });
+        if (activePhone === phone && sel.isConnected) openThread(phone);
         loadConvos();
         loadPricing();                           // the balance just moved
     } catch (e) {
         if (!handleBillingError(e)) alert('Could not send: ' + e.message);
-    }
+    } finally { sel.disabled = false; }
 }
 
 /* ── templates ─────────────────────────────────────────────────────────── */
@@ -1322,9 +1386,7 @@ async function qrApi(file, body) {
 async function showQr() {
     clearInterval(pollTimer);
     qrEditing = null;
-    // barHtml only exists in the connected view; a shop with no WhatsApp
-    // connection still gets the screen, because the codes do not need one.
-    const bar = (status && status.connected) ? barHtml('qr') : '';
+    const bar = barHtml('qr');
     render(bar + '<div id="qrRoot"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading…</div></div>');
     await qrReload();
 }
@@ -1334,8 +1396,8 @@ async function qrReload() {
         const d = await qrApi('list.php');
         qrCodes = d.codes || [];
     } catch (e) {
-        document.getElementById('qrRoot').innerHTML =
-            '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>' + esc(e.message) + '</div>';
+        const root = document.getElementById('qrRoot');
+        if (root) root.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>' + esc(e.message) + '</div>';
         return;
     }
     qrPaintAll();
@@ -1379,7 +1441,36 @@ function qrPaintAll() {
       '<div class="qr-grid">' + qrCodes.map(qrCardHtml).join('') + '</div>' +
       '<div id="qrLeadsBox">' + qrLeadsHtml() + '</div>';
 
-    qrCodes.forEach(function (c) { qrDraw(c); });
+    drawQrCodes();
+}
+
+let qrLibraryRequest;
+function loadQrLibrary() {
+    if (window.QRCode) return Promise.resolve();
+    if (!qrLibraryRequest) {
+        qrLibraryRequest = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+            script.async = true;
+            script.onload = () => { clearTimeout(timer); resolve(); };
+            const fail = () => { clearTimeout(timer); script.remove(); reject(new Error('Could not load QR generator')); };
+            script.onerror = fail;
+            const timer = setTimeout(fail, 15000);
+            document.head.appendChild(script);
+        }).catch(e => { qrLibraryRequest = null; throw e; });
+    }
+    return qrLibraryRequest;
+}
+
+async function drawQrCodes() {
+    try {
+        await loadQrLibrary();
+        qrCodes.forEach(qrDraw);
+    } catch (e) {
+        document.querySelectorAll('#qrRoot .qr-box').forEach(box => {
+            box.innerHTML = `<button class="btn btn-sm" onclick="drawQrCodes()">Retry QR</button>`;
+        });
+    }
 }
 
 function qrCardHtml(c) {
@@ -1632,20 +1723,23 @@ async function showTemplates() {
 async function tplLoad() {
     // The rate card and the ready-made set head this tab, so both are needed
     // before it paints. Neither failing stops the builder below from working.
-    await Promise.all([
+    const extras = Promise.all([
         pricing ? Promise.resolve() : loadPricing(),
         library ? Promise.resolve() : loadLibrary(),
+        health ? Promise.resolve() : loadHealth(),
     ]);
     try {
         tplList = await api('templates-all') || [];
     } catch (e) {
+        if (!isView('tpl')) return;
         return render(barHtml('tpl') + `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`);
     }
     // Only worth two Graph calls when something is actually stuck.
     // Always read it, not only when something is pending. An account can be
     // BLOCKED with every template approved — which is the worst case, because
     // the templates look ready and every send fails anyway.
-    if (!health) await loadHealth();
+    renderTemplates();
+    await extras;
     renderTemplates();
 }
 
@@ -1656,6 +1750,7 @@ function tplPlaceholders(body) {
 }
 
 function renderTemplates() {
+    if (!isView('tpl')) return;
     const d = tplDraft, ph = tplPlaceholders(d.body);
     const order = { REJECTED: 0, PENDING: 1, APPROVED: 2 };
     const sorted = [...tplList].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
@@ -1932,8 +2027,10 @@ async function showBroadcast() {
         const imported = bcPeople.filter(p => p.imported);
         bcPeople = LeadImport.mergeLeads(Array.isArray(convos) ? convos : [], imported, BC_MAX).contacts;
     } catch (e) {
+        if (!isView('bc')) return;
         return render(barHtml('bc') + `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`);
     }
+    renderBroadcast();
     await loadRuns();
     renderBroadcast();
 }
@@ -1942,6 +2039,7 @@ async function loadRuns() {
     try { bcRuns = await api('broadcasts') || []; } catch (_) { /* history is not worth failing over */ }
     clearInterval(bcTimer);
     if (bcRuns.some(r => r.status === 'running')) bcTimer = setInterval(async () => {
+        if (document.hidden || !isView('bc')) return;
         try { bcRuns = await api('broadcasts') || []; renderBroadcast(); } catch (_) {}
         if (!bcRuns.some(r => r.status === 'running')) clearInterval(bcTimer);
     }, 4000);
@@ -1997,6 +2095,7 @@ function bcNeeded()  { return Math.max(0, ((bcChosen() || {}).paramCount || 0) -
 function bcSelected(){ return bcPeople.filter(p => bcPicked[p.phone]); }
 
 function renderBroadcast() {
+    if (!isView('bc')) return;
     const need = bcNeeded(), sel = bcSelected();
     render(barHtml('bc') + `
       <div class="bot-card">
@@ -2342,7 +2441,7 @@ async function bcSend() {
  * offered as a one-tap fill rather than saved silently, so nothing is ever
  * stated on their behalf that they have not seen.
  */
-let ai = null, aiSuggested = {}, aiUsage = null, aiNote = '', aiErr = false;
+let ai = null, aiSuggested = {}, aiUsage = null, aiNote = '', aiErr = false, aiSaving = false, aiRequest = 0;
 
 /**
  * The knowledge pack, in the order the form shows it.
@@ -2381,33 +2480,44 @@ const AI_FIELDS = [
 
 async function showAi() {
     clearInterval(pollTimer);
+    if (aiSaving) {
+        if (!isView('ai')) { render(barHtml('ai')); renderAi(); }
+        return;
+    }
+    const request = ++aiRequest;
+    aiNote = ''; aiErr = false;
     render(barHtml('ai') + '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i>Loading…</div>');
     try {
         const d = await aiGet();
+        if (request !== aiRequest || !isView('ai')) return;
         ai = d.config || {};
         aiSuggested = d.suggested || {};
         aiUsage = d.usage || null;
     } catch (e) {
-        return render(barHtml('ai') + `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`);
+        if (request !== aiRequest || !isView('ai')) return;
+        return render(barHtml('ai') + `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}<button class="btn-wa" onclick="showAi()">Retry</button></div>`);
     }
     renderAi();
 }
 
 async function aiGet(body) {
-    const r = await fetch(WA_AI, {
+    const r = await fetch(WA_AI + (body ? '?include_suggestions=0' : ''), {
         method: body ? 'POST' : 'GET',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
         body: body ? JSON.stringify(body) : undefined,
+        signal: crmRequestTimeout(body ? 30000 : 20000),
     });
+    if (r.status === 401) { window.location.href = '../login'; throw new Error('Session expired'); }
     const j = await r.json().catch(() => ({}));
-    if (!j.success) throw new Error(j.message || `Request failed (${r.status})`);
+    if (!r.ok || !j.success) throw new Error(j.message || `Request failed (${r.status})`);
     return j.data || {};
 }
 
 function renderAi() {
-    const u = aiUsage || { free_used: 0, free_total: 100, free_left: 100, paid_used: 0 };
-    const out = u.free_left <= 0;
+    if (!isView('ai')) return;
+    const u = aiUsage;
+    const out = u && u.free_left <= 0;
     const on = Number(ai.enabled) === 1;
 
     render(barHtml('ai') + `
@@ -2418,7 +2528,7 @@ function renderAi() {
             <p class="sub" style="margin:4px 0 0">Answers your customers automatically, using only what you write below.</p>
           </div>
           <label class="row" style="gap:8px;font-size:.88rem;font-weight:700;color:#153e3f">
-            <input type="checkbox" id="aiOn" ${on ? 'checked' : ''}> ${on ? 'On' : 'Off'}
+            <input type="checkbox" id="aiOn" onchange="aiToggleChannels()" ${on ? 'checked' : ''}> <span id="aiOnLabel">${on ? 'On' : 'Off'}</span>
           </label>
         </div>
 
@@ -2440,7 +2550,7 @@ function renderAi() {
                   </label>`;
               }).join('')}
           </div>
-          ${on ? '' : '<p class="sub" style="margin:9px 0 0;color:#b45309">Turn the chatbot on first.</p>'}
+          <p id="aiChannelHint" class="sub" style="margin:9px 0 0;color:#b45309" ${on ? 'hidden' : ''}>Turn the chatbot on first.</p>
           <p class="sub" style="margin:9px 0 0">Messenger and Instagram also need the page connected under
             <b>Social Media → Accounts</b>, and Instagram needs
             <i>Settings → Messages → Connected Tools → Allow access to messages</i> switched on in the Instagram app.</p>
@@ -2449,6 +2559,7 @@ function renderAi() {
 
       <div class="bot-card">
         <h3>This month</h3>
+        ${u ? `
         <div class="ai-usage">
           <div><b>${esc(u.free_used)}</b><span>of ${esc(u.free_total)} free replies used</span></div>
           ${u.paid_used ? `<div><b>${esc(u.paid_used)}</b><span>paid replies</span></div>` : ''}
@@ -2461,7 +2572,7 @@ function renderAi() {
                <a href="manage-subscription?tab=wallet" style="font-weight:700">Add money</a></p>`
           : `<p class="bot-hint" style="margin-top:10px">${esc(u.free_left)} free replies left this month.
                After that it is 25 paise each from your wallet. Repeated questions are answered from
-               memory and never counted.</p>`}
+               memory and never counted.</p>`}` : '<p class="sub">Usage is currently unavailable.</p>'}
       </div>
 
       <div class="bot-card">
@@ -2499,6 +2610,10 @@ function renderAi() {
           <p class="bot-hint">It replies in whichever of these the customer writes in.</p>
         </div>
         <div class="bot-field">
+          <label for="aiStyle">Additional reply instructions</label>
+          <textarea class="bot-input" id="aiStyle" rows="3">${esc(ai.style || '')}</textarea>
+        </div>
+        <div class="bot-field">
           <label for="aiHandoff">When it does not know the answer</label>
           <input class="bot-input" id="aiHandoff"
                  value="${esc(ai.handoff_message || 'Let me check that with our team and get back to you shortly.')}">
@@ -2507,9 +2622,17 @@ function renderAi() {
       </div>
 
       <div class="bot-card">
-        <button class="btn-wa" onclick="aiSave()"><i class="fas fa-floppy-disk"></i> Save chatbot</button>
+        <button class="btn-wa" onclick="aiSave()" ${aiSaving ? 'disabled' : ''}><i class="fas fa-floppy-disk"></i> ${aiSaving ? 'Saving…' : 'Save chatbot'}</button>
         ${aiNote ? `<p class="bc-note ${aiErr ? 'err' : ''}" style="margin-top:10px">${esc(aiNote)}</p>` : ''}
       </div>`);
+    if (aiSaving) document.querySelectorAll('#waRoot .bot-card input, #waRoot .bot-card textarea, #waRoot .bot-card select, #waRoot .bot-card button').forEach(el => { el.disabled = true; });
+}
+
+function aiToggleChannels() {
+    const on = document.getElementById('aiOn').checked;
+    document.getElementById('aiOnLabel').textContent = on ? 'On' : 'Off';
+    document.getElementById('aiChannelHint').hidden = on;
+    ['ch_whatsapp', 'ch_messenger', 'ch_instagram'].forEach(k => { document.getElementById(k).disabled = !on; });
 }
 
 function aiHasSuggestions() {
@@ -2546,36 +2669,46 @@ function aiSyncFromForm() {
     });
     if (g('aiTone') !== undefined) ai.tone = g('aiTone');
     if (g('aiLangs') !== undefined) ai.languages = g('aiLangs');
+    if (g('aiStyle') !== undefined) ai.style = g('aiStyle');
     if (g('aiHandoff') !== undefined) ai.handoff_message = g('aiHandoff');
 }
 
 async function aiSave() {
+    if (aiSaving) return;
     aiSyncFromForm();
 
     // Switching it on with nothing to say would answer every question with the
     // handover line, which looks broken rather than helpful.
-    const hasKnowledge = ['about', 'services', 'products_pricing', 'faqs', 'hours']
+    const hasKnowledge = AI_FIELDS.map(([key]) => key).filter(key => !['never_say', 'escalate_when'].includes(key))
         .some((k) => String(ai[k] || '').trim() !== '');
     if (Number(ai.enabled) === 1 && !hasKnowledge) {
         aiErr = true;
         aiNote = 'Add at least what your business does or the services you offer before switching it on.';
         return renderAi();
     }
+    if (Number(ai.enabled) === 1 && !['ch_whatsapp', 'ch_messenger', 'ch_instagram'].some(k => Number(ai[k]) === 1)) {
+        aiErr = true; aiNote = 'Choose at least one channel for the chatbot.'; return renderAi();
+    }
 
-    aiErr = false; aiNote = 'Saving…'; renderAi();
+    const request = ++aiRequest;
+    aiSaving = true; aiErr = false; aiNote = 'Saving…'; renderAi();
     try {
         const d = await aiGet(ai);
+        if (request !== aiRequest) return;
         ai = d.config || ai;
         aiUsage = d.usage || aiUsage;
         aiErr = false;
         aiNote = Number(ai.enabled) === 1
-            ? 'Saved. Your chatbot is answering now.'
+            ? 'Saved. Your chatbot is enabled for the selected channels.'
             : 'Saved. The chatbot is off — switch it on when you are ready.';
     } catch (e) {
+        if (request !== aiRequest) return;
         aiErr = true;
-        aiNote = e.message;
+        aiNote = ['TimeoutError', 'AbortError'].includes(e.name) ? 'The save took too long. Reopen AI Chatbot to check whether your changes were saved.' : e.message;
+    } finally {
+        aiSaving = false;
+        if (isView('ai') && request === aiRequest) renderAi();
     }
-    renderAi();
 }
 
 /* ── auto-reply editor ─────────────────────────────────────────────────── */
@@ -2587,6 +2720,7 @@ async function showBot() {
     try {
         bot = await api('bot');
     } catch (e) {
+        if (!isView('bot')) return;
         return render(barHtml('bot') + `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i>${esc(e.message)}</div>`);
     }
     bot.menu = bot.menu || { header: '', body: 'How can we help you today?', footer: '', button: 'Choose an option', sectionTitle: 'Options', rows: [] };
@@ -2596,6 +2730,7 @@ async function showBot() {
 }
 
 function renderBot() {
+    if (!isView('bot')) return;
     const m = bot.menu;
     render(barHtml('bot') + `
       <div class="bot-card">
@@ -2756,7 +2891,7 @@ async function saveBot() {
         bot.replies = bot.replies || [];
         renderBot();
         const m2 = document.getElementById('botMsg');
-        m2.style.color = '#16a34a'; m2.textContent = '✓ Saved';
+        if (m2) { m2.style.color = '#16a34a'; m2.textContent = '✓ Saved'; }
     } catch (e) {
         msg.style.color = '#dc2626'; msg.textContent = e.message;
         btn.disabled = false;
@@ -2765,14 +2900,13 @@ async function saveBot() {
 
 /** Poll for new messages; refresh the open thread only if it is still open. */
 async function refresh() {
-    if (document.hidden) return;          // don't poll a background tab
-    await loadConvos();
-    if (activePhone) {
-        const pane = document.getElementById('threadPane');
+    if (document.hidden || !isView('inbox') || refreshing) return;
+    refreshing = true;
+    try {
+        await loadConvos();
         const typing = document.getElementById('replyBox');
-        // Never clobber a half-typed reply.
-        if (pane && !(typing && typing.value.trim())) openThread(activePhone);
-    }
+        if (activePhone && isView('inbox') && document.getElementById('msgs') && !(typing && (typing.value.trim() || typing.disabled)) && !document.getElementById('tplPick')) await openThread(activePhone, true);
+    } finally { refreshing = false; }
 }
 </script>
 </body>
