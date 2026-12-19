@@ -111,7 +111,7 @@
             <a href="my-designs" class="nav-item"><i class="fas fa-palette nav-icon" style="color:#f59e0b"></i><span>My Designs</span></a>
             <a href="link-pages" class="nav-item"><i class="fas fa-link nav-icon" style="color:#0ea5e9"></i><span>Link Page</span></a>
             <a href="lead-extractor" class="nav-item"><i class="fas fa-magnifying-glass-location nav-icon" style="color:#0f766e"></i><span>Lead Extractor</span></a>
-            <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a>
+            <!-- <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a> -->
             <a href="profile" class="nav-item"><i class="fas fa-user nav-icon"></i><span>My Profile</span></a>
         </nav>
         <div class="sidebar-footer">
@@ -128,10 +128,10 @@
             </div>
             <div class="header-right">
                 <div class="header-dropdown profile-dropdown">
-                    <button class="profile-btn" onclick="toggleDropdown('profileDropdown')">
+                    <a class="profile-btn" href="profile" style="text-decoration:none">
                         <img src="../images/tapify-logo-green.png" id="userAvatar" class="profile-avatar">
                         <span id="userName">User</span>
-                    </button>
+                    </a>
                 </div>
             </div>
         </header>
@@ -175,48 +175,47 @@
             c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
         async function get(path) {
-            const r = await fetch(API + path, { credentials: 'include' });
+            const r = await fetch(API + path, { credentials: 'include', signal: crmRequestTimeout(15000) });
+            if (!r.ok) throw new Error('Request failed (' + r.status + ')');
             return r.json();
         }
 
         /**
-         * Every tile has its own source, and one dead endpoint must not blank
-         * the page — so each is settled independently and a failed one shows a
-         * dash rather than a zero. A zero would read as "you have no orders"
-         * when the truth is "we could not ask".
+         * Load all four counts in one request. During a rolling backend deploy,
+         * fall back to the individual endpoints so each tile can still load.
          */
-        async function load() {
-            const [me, sites, orders, inq, appt, views] = await Promise.allSettled([
-                get('/api/me.php'),
-                get('/api/sites/list.php'),
-                get('/api/sites/orders.php'),
-                get('/api/sites/inquiries.php'),
-                get('/api/sites/appointments.php'),
-                get('/api/sites/views.php'),
-            ]);
-
-            const d = (r) => (r.status === 'fulfilled' && r.value && r.value.success ? (r.value.data || {}) : null);
-
-            const meD     = d(me);
-            const sitesD  = d(sites);
-            const ordersD = d(orders);
-            const inqD    = d(inq);
-            const apptD   = d(appt);
-            const viewsD  = d(views);
-
-            if (meD && meD.user) {
-                const n = meD.user.name || 'there';
-                document.getElementById('greetUser').textContent = n;
-                document.getElementById('userName').textContent = n;
-            }
-
-            renderTiles({ sitesD, ordersD, inqD, apptD, viewsD });
-            renderChart(viewsD, 'week');
-            renderLegacy(meD);
+        function load() {
+            const tileData = {};
+            renderTiles(tileData);
+            const data = request => request.then(r => r && r.success ? (r.data || {}) : null).catch(() => null);
+            const endpoints = {
+                sitesD: '/api/sites/list.php',
+                ordersD: '/api/sites/orders.php?summary=1',
+                inqD: '/api/sites/inquiries.php?summary=1',
+                apptD: '/api/sites/appointments.php?summary=1'
+            };
+            data(get('/api/sites/dashboard-summary.php')).then(summary => {
+                if (summary) {
+                    renderTiles(summary);
+                    return;
+                }
+                Object.entries(endpoints).forEach(([key, path]) => {
+                    data(get(path)).then(result => {
+                        tileData[key] = result;
+                        renderTiles(tileData);
+                    });
+                });
+            });
+            data(fetchCurrentUser()).then(renderLegacy);
+            loadRange('week');
         }
 
-        function renderTiles({ sitesD, ordersD, inqD, apptD, viewsD }) {
+        function renderTiles({ sitesD, ordersD, inqD, apptD }) {
             const siteList = (sitesD && sitesD.sites) || null;
+            const siteCounts = (sitesD && sitesD.counts) || (siteList && {
+                all: siteList.length,
+                live: siteList.filter(s => s.published_at).length
+            });
             const o = (ordersD && ordersD.counts) || null;
             const i = (inqD && inqD.counts) || null;
             const a = (apptD && (apptD.stats || apptD.counts)) || null;
@@ -232,8 +231,8 @@
             // round-trip before the page starts loading.
             const tiles = [
                 { href: 'website-builder',   ico: 'fa-solid fa-globe',
-                  val: siteList ? siteList.length : null,
-                  sub: siteList ? siteList.filter(s => s.published_at).length + ' live' : '',
+                  val: siteCounts ? siteCounts.all : null,
+                  sub: siteCounts ? siteCounts.live + ' live' : '',
                   lab: 'My websites' },
                 { href: 'site-orders',       ico: 'fa-solid fa-receipt',
                   val: o ? (o.all || 0) : null,
@@ -275,7 +274,24 @@
             month: { title: 'Daily visitors',   unit: 'views in the last 30 days' },
             year:  { title: 'Monthly visitors', unit: 'views in the last 12 months' },
         };
-        let currentRange = 'week';
+        let rangeRequest = 0;
+        const rangeCache = new Map();
+
+        function fetchRange(range) {
+            const cached = rangeCache.get(range);
+            if (cached && cached.expires > Date.now()) return cached.promise;
+            const entry = { expires: Infinity };
+            entry.promise = get('/api/sites/views.php?range_only=1&range=' + encodeURIComponent(range)).then(r => {
+                if (!r || !r.success) throw new Error('Could not load website views');
+                entry.expires = Date.now() + 30000;
+                return r.data || {};
+            }).catch(e => {
+                rangeCache.delete(range);
+                throw e;
+            });
+            rangeCache.set(range, entry);
+            return entry.promise;
+        }
 
         function renderChart(viewsD, range) {
             range = range || 'week';
@@ -296,7 +312,7 @@
             bars.classList.toggle('dense', daily.length > 12);
 
             if (!daily.length) {
-                bars.innerHTML = '<p class="muted" style="font-size:.85rem">No visits recorded yet.</p>';
+                bars.innerHTML = `<p class="muted" style="font-size:.85rem">${viewsD ? 'No visits recorded yet.' : 'Could not load website views.'}</p>`;
                 return;
             }
             // Scale against the busiest bucket so the shape is readable even when
@@ -310,26 +326,26 @@
                 </div>`).join('');
         }
 
-        async function setRange(range) {
-            if (range === currentRange) return;
+        async function loadRange(range) {
+            const request = ++rangeRequest;
             const btns = [...document.querySelectorAll('#ranges .range')];
             btns.forEach(b => {
                 b.classList.toggle('on', b.dataset.range === range);
-                b.disabled = true;
             });
-            currentRange = range;
+            document.getElementById('viewsTitle').textContent = RANGE_LABEL[range].title;
+            document.getElementById('viewsTotal').textContent = 'Loading…';
+            document.getElementById('bars').innerHTML = '';
             try {
-                const r = await get('/api/sites/views.php?range=' + encodeURIComponent(range));
-                renderChart(r && r.success ? (r.data || {}) : null, range);
+                const data = await fetchRange(range);
+                if (request === rangeRequest) renderChart(data, range);
             } catch (e) {
-                renderChart(null, range);
+                if (request === rangeRequest) renderChart(null, range);
             }
-            btns.forEach(b => { b.disabled = false; });
         }
 
         document.getElementById('ranges').addEventListener('click', (e) => {
             const b = e.target.closest('.range');
-            if (b) setRange(b.dataset.range);
+            if (b) loadRange(b.dataset.range);
         });
 
         /**

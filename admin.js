@@ -232,7 +232,9 @@ function checkAuth() {
     if (!userStr) {
         if (!isLoginPage && (isAdminPath || isUserPath)) {
             // Not logged in, redirect to login
-            window.location.href = '/login';
+            const reviewLink = /^\/dashboard\/google-business(?:\.html)?$/.test(path)
+                && new URLSearchParams(window.location.search).get('tab') === 'reviews';
+            window.location.href = reviewLink ? '/login?next=google-reviews' : '/login';
         }
         return;
     }
@@ -300,6 +302,14 @@ function applyStaffRestrictions() {
 }
 
 // ===== FEATURE-GATED NAV =====
+function crmRequestTimeout(ms) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+    if (typeof AbortController === 'undefined') return undefined;
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+}
+
 // Nav items marked data-feature="x" start hidden (inline style="display:none") and are
 // only revealed once /api/sites/features.php confirms the user actually uses that
 // feature (e.g. "Feedback" only for users who added a Feedback section to a site).
@@ -312,15 +322,24 @@ async function applyFeatureNav() {
             a.style.display = features[key] ? '' : 'none';
         });
     };
+    let accountKey = null;
     try {
-        const cached = sessionStorage.getItem('tapify_features');
-        if (cached) apply(JSON.parse(cached));
+        const user = JSON.parse(localStorage.getItem('tapify_user') || sessionStorage.getItem('tapify_user') || 'null');
+        if (user && user.id != null) accountKey = String(user.id) + ':' + user.role;
+        const cached = JSON.parse(sessionStorage.getItem('tapify_features') || 'null');
+        if (accountKey && cached && cached.accountKey === accountKey) {
+            apply(cached.features);
+            // Returning from the builder may follow a publish or draft edit.
+            const fromBuilder = document.referrer && new URL(document.referrer).pathname.includes('website-builder');
+            if (!fromBuilder && Date.now() - cached.checkedAt < 30000) return;
+        }
     } catch (e) {}
     try {
-        const res = await fetch('https://app.tapify.co.in/api/sites/features.php', { credentials: 'include' });
+        const res = await fetch('https://app.tapify.co.in/api/sites/features.php', { credentials: 'include', signal: crmRequestTimeout(15000) });
         const json = await res.json();
-        const features = (json.success && json.data) || {};
-        try { sessionStorage.setItem('tapify_features', JSON.stringify(features)); } catch (e) {}
+        if (!res.ok || !json.success || !json.data) return;
+        const features = json.data;
+        try { if (accountKey) sessionStorage.setItem('tapify_features', JSON.stringify({ accountKey, checkedAt: Date.now(), features })); } catch (e) {}
         apply(features);
     } catch (e) {
         // Leave hidden on failure — safer default than showing a broken link.
@@ -365,6 +384,7 @@ async function logout() {
     }
     localStorage.removeItem('tapify_user');
     sessionStorage.removeItem('tapify_user');
+    sessionStorage.removeItem('tapify_features');
     window.location.href = '/login';
 }
 
@@ -411,6 +431,21 @@ function applyUserInfo(user) {
     if (sidebarTiBadge) sidebarTiBadge.style.display = isTitanium ? 'flex' : 'none';
 }
 
+let currentUserRequest;
+
+function fetchCurrentUser() {
+    if (!currentUserRequest) {
+        currentUserRequest = fetch('https://app.tapify.co.in/api/me.php', {
+            credentials: 'include',
+            signal: crmRequestTimeout(15000)
+        }).then(res => {
+            if (!res.ok) throw new Error('Could not load account (' + res.status + ')');
+            return res.json();
+        }).finally(() => { currentUserRequest = null; });
+    }
+    return currentUserRequest;
+}
+
 async function loadUserInfo() {
     // 1. Apply whatever we have in localStorage immediately (instant render)
     const cached = localStorage.getItem('tapify_user') || sessionStorage.getItem('tapify_user');
@@ -420,11 +455,7 @@ async function loadUserInfo() {
 
     // 2. Fetch fresh data from me.php so titanium status is always current
     try {
-        const res  = await fetch('https://app.tapify.co.in/api/me.php', {
-            credentials: 'include'
-        });
-        if (!res.ok) return;
-        const json = await res.json();
+        const json = await fetchCurrentUser();
         if (!json.success || !json.data) return;
 
         const user = json.data.user;

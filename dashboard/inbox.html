@@ -206,7 +206,7 @@
             <a href="my-designs" class="nav-item"><i class="fas fa-palette nav-icon" style="color:#f59e0b"></i><span>My Designs</span></a>
             <a href="link-pages" class="nav-item"><i class="fas fa-link nav-icon" style="color:#0ea5e9"></i><span>Link Page</span></a>
             <a href="lead-extractor" class="nav-item"><i class="fas fa-magnifying-glass-location nav-icon" style="color:#0f766e"></i><span>Lead Extractor</span></a>
-            <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a>
+            <!-- <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a> -->
             <a href="profile" class="nav-item"><i class="fas fa-user nav-icon"></i><span>My Profile</span></a>
         </nav>
         <div class="sidebar-footer">
@@ -317,6 +317,7 @@
             credentials: 'include',
             headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
             body: opts.body ? JSON.stringify(opts.body) : undefined,
+            signal: (opts.method || 'GET') === 'GET' ? crmRequestTimeout(20000) : undefined,
         });
         if (r.status === 401) { window.location.href = '../login'; throw new Error('auth'); }
         const j = await r.json().catch(() => ({}));
@@ -325,7 +326,7 @@
     }
     async function soApi(path, opts) {
         const r = await fetch(API + '/api/social/' + path,
-            Object.assign({ credentials: 'include' }, opts || {}));
+            Object.assign({ credentials: 'include', signal: (!opts || !opts.method || opts.method === 'GET') ? crmRequestTimeout(20000) : undefined }, opts || {}));
         if (r.status === 401) { window.location.href = '../login'; throw new Error('auth'); }
         const j = await r.json().catch(() => ({}));
         if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
@@ -357,59 +358,62 @@
     async function loadConvos(keepActive) {
         if (loading) return;
         loading = true;
-        const out = [];
-        chErr = {};
-
-        const [wa, so] = await Promise.allSettled([waApi('conversations'), soApi('inbox.php')]);
-
-        if (wa.status === 'fulfilled' && Array.isArray(wa.value)) {
-            for (const c of wa.value) {
-                if (!c || !c.phone) continue;
-                out.push({
-                    ch: 'whatsapp', key: 'wa:' + c.phone, phone: c.phone,
-                    name: c.name || c.phone, account: 'WhatsApp Business',
-                    preview: (c.lastDirection === 'out' ? 'You: ' : '') + (c.lastMessage || ''),
-                    at: ts(c.updatedAt), unread: Number(c.unread || 0),
-                    dir: c.lastDirection === "out" ? "out" : "in",
-                });
+        const updateChannel = (channel, rows, error) => {
+            const matches = c => channel === 'whatsapp' ? c.ch === 'whatsapp' : c.ch !== 'whatsapp';
+            if (error) chErr[channel] = error.message || 'Not available';
+            else {
+                delete chErr[channel];
+                convos = convos.filter(c => !matches(c)).concat(rows).sort((a, b) => b.at - a.at);
+                if (keepActive && active && matches(active)) {
+                    const still = convos.find(c => c.key === active.key);
+                    if (still) { still.unread = 0; active = still; }
+                    else { active = null; renderThread(); }
+                }
             }
-        } else if (wa.status === 'rejected') {
-            chErr.whatsapp = (wa.reason && wa.reason.message) || 'Not available';
+            renderChips(); renderStateChips(); renderList(); setTitle();
+        };
+
+        async function loadWhatsapp() {
+            try {
+                const result = await waApi('conversations');
+                if (!Array.isArray(result)) throw new Error('Invalid WhatsApp response');
+                const rows = [];
+                for (const c of result) {
+                    if (!c || !c.phone) continue;
+                    rows.push({
+                        ch: 'whatsapp', key: 'wa:' + c.phone, phone: c.phone,
+                        name: c.name || c.phone, account: 'WhatsApp Business',
+                        preview: (c.lastDirection === 'out' ? 'You: ' : '') + (c.lastMessage || ''),
+                        at: ts(c.updatedAt), unread: Number(c.unread || 0),
+                        dir: c.lastDirection === 'out' ? 'out' : 'in',
+                    });
+                }
+                updateChannel('whatsapp', rows);
+            } catch (e) { updateChannel('whatsapp', [], e); }
         }
 
-        if (so.status === 'fulfilled') {
-            for (const t of (so.value.threads || [])) {
-                const ch = t.platform === 'instagram' ? 'instagram' : 'facebook';
-                out.push({
-                    ch, key: 'so:' + t.connection_id + ':' + t.contact_id,
-                    connection_id: Number(t.connection_id), contact_id: String(t.contact_id),
-                    name: t.contact_name || ('Visitor ' + String(t.contact_id).slice(-6)),
-                    account: t.account_name || CH[ch].label,
-                    preview: (t.direction === 'out' ? 'You: ' : '') + (t.body || ''),
-                    at: ts(t.created_at), unread: Number(t.unread || 0),
-                    dir: t.direction === "out" ? "out" : "in",
-                });
-            }
-        } else {
-            chErr.social = (so.reason && so.reason.message) || 'Not available';
+        async function loadSocial() {
+            try {
+                const result = await soApi('inbox.php');
+                const rows = [];
+                for (const t of (result.threads || [])) {
+                    const ch = t.platform === 'instagram' ? 'instagram' : 'facebook';
+                    rows.push({
+                        ch, key: 'so:' + t.connection_id + ':' + t.contact_id,
+                        connection_id: Number(t.connection_id), contact_id: String(t.contact_id),
+                        name: t.contact_name || ('Visitor ' + String(t.contact_id).slice(-6)),
+                        account: t.account_name || CH[ch].label,
+                        preview: (t.direction === 'out' ? 'You: ' : '') + (t.body || ''),
+                        at: ts(t.created_at), unread: Number(t.unread || 0),
+                        dir: t.direction === 'out' ? 'out' : 'in',
+                    });
+                }
+                updateChannel('social', rows);
+            } catch (e) { updateChannel('social', [], e); }
         }
 
-        out.sort((a, b) => b.at - a.at);
-        convos = out;
-
-        // Keep the open thread selected across a refresh, but drop it if the
-        // conversation has gone — otherwise the pane shows a thread the list
-        // no longer contains.
-        if (keepActive && active) {
-            const still = convos.find(c => c.key === active.key);
-            if (still) { still.unread = 0; active = still; }
-            else { active = null; renderThread(); }
-        }
-        loading = false;
-        renderChips();
-        renderStateChips();
-        renderList();
-        setTitle();
+        try { await Promise.allSettled([loadWhatsapp(), loadSocial()]); }
+        finally { loading = false; renderList(); }
     }
 
     function setTitle() {
@@ -492,6 +496,10 @@
         document.getElementById('convoCount').textContent = rows.length ? rows.length : '';
 
         if (!rows.length) {
+            if (loading && !convos.length) {
+                list.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading conversations…</div>';
+                return;
+            }
             // An empty list means three different things, and saying the wrong
             // one sends somebody to check their WhatsApp settings when all
             // they did was leave a filter on. Narrowed beats searching here:
@@ -537,6 +545,7 @@
 
     /* ── thread ───────────────────────────────────────────────────────── */
     const SRC = { ai: 'AI', handoff: 'Auto', human: '' };
+    let threadRequest = 0;
 
     function renderThread(html) {
         document.getElementById('threadPane').innerHTML = html || `
@@ -547,6 +556,7 @@
     }
 
     async function openThread(key) {
+        const request = ++threadRequest;
         active = convos.find(c => c.key === key) || null;
         if (!active) return;
         // Cleared straight away so the badge does not linger while the thread
@@ -556,13 +566,15 @@
         renderThread('<div class="empty"><div class="ic"><i class="fas fa-spinner fa-spin"></i></div>Loading…</div>');
 
         try {
-            if (active.ch === 'whatsapp') await openWhatsapp(active);
-            else await openSocial(active);
+            if (active.ch === 'whatsapp') await openWhatsapp(active, request);
+            else await openSocial(active, request);
         } catch (e) {
+            if (request !== threadRequest || active?.key !== key) return;
             renderThread(`<div class="empty"><div class="ic"><i class="fas fa-triangle-exclamation"></i></div>
                           <b>Could not open this conversation</b>${esc(e.message)}</div>`);
             return;
         }
+        if (request !== threadRequest || active?.key !== key) return;
         const box = document.getElementById('msgs');
         if (box) box.scrollTop = box.scrollHeight;
         const ta = document.getElementById('replyBox');
@@ -613,8 +625,9 @@
         return html || `<div class="empty"><div class="ic"><i class="far fa-comment-dots"></i></div>No messages yet</div>`;
     }
 
-    async function openWhatsapp(c) {
+    async function openWhatsapp(c, request) {
         const r = await waApi('thread', { qs: '&phone=' + encodeURIComponent(c.phone) });
+        if (request !== threadRequest || active?.key !== c.key) return;
         const list = Array.isArray(r) ? r : [];
 
         // Meta only delivers free text within 24 hours of the contact's last
@@ -636,9 +649,10 @@
                  <a href="whatsapp">send one from the WhatsApp page</a>.</div>`}</div>`);
     }
 
-    async function openSocial(c) {
+    async function openSocial(c, request) {
         const d = await soApi('inbox.php?connection_id=' + encodeURIComponent(c.connection_id)
                             + '&contact_id=' + encodeURIComponent(c.contact_id));
+        if (request !== threadRequest || active?.key !== c.key) return;
         renderThread(head(c)
           + `<div class="msgs" id="msgs">${renderMsgs((d.messages || []).map(m => ({
                 direction: m.direction, body: m.body, at: m.created_at,
@@ -660,30 +674,31 @@
     async function send() {
         const box = document.getElementById('replyBox');
         const btn = document.querySelector('[data-send]');
-        if (!box || !active) return;
+        if (!box || !active || btn.disabled) return;
+        const contact = active;
         const text = box.value.trim();
         if (!text) return;
 
         btn.disabled = true; box.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
         try {
-            if (active.ch === 'whatsapp') {
-                await waApi('send', { method: 'POST', body: { phone: active.phone, body: text } });
+            if (contact.ch === 'whatsapp') {
+                await waApi('send', { method: 'POST', body: { phone: contact.phone, body: text } });
             } else {
                 await soApi('inbox.php', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        connection_id: active.connection_id,
-                        contact_id: active.contact_id,
+                        connection_id: contact.connection_id,
+                        contact_id: contact.contact_id,
                         message: text,
                     }),
                 });
             }
             box.value = '';
-            const key = active.key;
-            await loadConvos(true);
-            await openThread(key);
+            if (active?.key === contact.key && box.isConnected) await openThread(contact.key);
+            loadConvos(true);
         } catch (e) {
+            if (active?.key !== contact.key || !box.isConnected) return;
             btn.disabled = false; box.disabled = false;
             btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
             const c = document.querySelector('.compose');

@@ -161,7 +161,7 @@
             <a href="my-designs" class="nav-item"><i class="fas fa-palette nav-icon" style="color:#f59e0b"></i><span>My Designs</span></a>
             <a href="link-pages" class="nav-item"><i class="fas fa-link nav-icon" style="color:#0ea5e9"></i><span>Link Page</span></a>
             <a href="lead-extractor" class="nav-item"><i class="fas fa-magnifying-glass-location nav-icon" style="color:#0f766e"></i><span>Lead Extractor</span></a>
-            <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a>
+            <!-- <a href="lead-sources" class="nav-item"><i class="fas fa-store nav-icon" style="color:#2d3092"></i><span>Lead Sources</span></a> -->
             <a href="profile" class="nav-item"><i class="fas fa-user nav-icon"></i><span>My Profile</span></a>
         </nav>
         <div class="sidebar-footer">
@@ -201,7 +201,7 @@
     async function api(path, opts) {
         const r = await fetch(API + '/api/google/gbp/' + path, Object.assign({
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: opts && opts.body != null ? { 'Content-Type': 'application/json' } : {},
         }, opts || {}));
         const j = await r.json().catch(() => ({}));
         if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
@@ -272,6 +272,8 @@
         // consent screen (see callback.php), so say what happened before the
         // page quietly reloads the connection underneath.
         const q = new URLSearchParams(location.search);
+        const requestedTab = q.get('tab');
+        if (TABS.some(([key]) => key === requestedTab)) tab = requestedTab;
         if (q.get('status')) {
             document.getElementById('flash').innerHTML = q.get('status') === 'success'
                 ? '<div class="card" style="border-color:#9ccfae;background:#f1faf4">Google Business Profile connected.</div>'
@@ -654,7 +656,7 @@
               <div class="card">
                 <div class="stat-row">
                   <div class="stat"><b>${esc(d.total || 0)}</b><span>Reviews</span></div>
-                  <div class="stat"><b>${esc((d.average || 0).toFixed ? d.average.toFixed(1) : d.average || 0)}</b><span>Average</span></div>
+                  <div class="stat"><b>${esc(Number(d.average || 0).toFixed(1))}</b><span>Average</span></div>
                   <div class="stat"><b>${esc(d.unanswered || 0)}</b><span>Unanswered</span></div>
                 </div>
               </div>
@@ -1385,7 +1387,7 @@
     async function revApi(path, opts) {
         const r = await fetch(REV_API + path, Object.assign({
             credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
+            headers: opts && opts.body != null ? { 'Content-Type': 'application/json' } : {},
         }, opts || {}));
         const j = await r.json().catch(() => ({}));
         if (!j.success) throw new Error(j.message || ('Request failed (' + r.status + ')'));
